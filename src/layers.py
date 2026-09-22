@@ -484,8 +484,9 @@ def cost_calculation(st: S.Store, map_root: str, prompt_root: str | None = None,
         f"{total_chars:,} characters of block text (exact)",
         f"{len(batches)} calls at batch size {batch_size} (exact)",
         f"~{input_tokens:,} input tokens total, including the topic list "
-        f"resent with every call (estimate -- no offline exact tokenizer "
-        f"exists for the model families this project targets)",
+        f"resent with every call (estimate, +/-4% on measured material -- no "
+        f"offline exact tokenizer exists for the model families this project "
+        f"targets)",
     ]
     if model:
         if prices is None:

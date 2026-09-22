@@ -1,0 +1,7 @@
+{
+ "text": "# It\u00f4 calculus and the quadratic variation\n\nStochastic integration differs from the Riemann-Stieltjes integral because\nBrownian motion has unbounded variation on every interval. The quadratic\nvariation is what survives:\n\n```python\ndef quadratic_variation(path, partition):\n    return sum((path[b] - path[a]) ** 2 for a, b in zip(partition, partition[1:]))\n```\n\n- For a Wiener process W, [W]_t = t almost surely.\n- For a finite-variation process, [X]_t = 0.\n- Semimartingales decompose as M + A, and only M contributes.\n\nSee also: L\u00e9vy's characterisation, Girsanov's theorem (1960).\n",
+ "model": "google/gemini-3.8-flash",
+ "prompt_tokens_including_message_framing": 161,
+ "measured": "2026-09-22, OpenRouter usage.prompt_tokens",
+ "note": "The count includes whatever framing the provider wraps a single user message in, which is a handful of tokens. A test asserting the estimator lands within 15% of this is testing the estimator, not the framing."
+}

@@ -720,6 +720,44 @@ def main():
     case("[prices] an unreachable price source still prints the exact numbers",
          cost_calculation_survives_an_unreachable_price_source)
 
+    # -- the token estimate -----------------------------------------------
+    def estimate_lands_near_a_real_count():
+        """Ground truth, measured once and committed, so this needs no
+        network.
+
+        A standing guard, not a check on the new estimator: it is meant to
+        hold before and after, and it did. Both estimators clear 15% on this
+        582-character sample -- chars/4 by -9.3%, the pre-tokeniser by -5.6%
+        -- and threading a tolerance between two numbers 3.7 points apart on
+        one small sample would be fitting the test to the fixture. What this
+        catches is drift: an estimator that starts answering wildly wrong.
+        The case below is the one that pins the implementation."""
+        fx = json.loads((HERE / "fixtures" / "concept-map"
+                         / "token-count.json").read_text())
+        real = fx["prompt_tokens_including_message_framing"]
+        est = LLM.estimate_tokens(fx["text"])
+        err = 100 * (est - real) / real
+        if abs(err) > 15:
+            return False, (f"estimate {est} vs real {real} = {err:+.1f}%, "
+                           "outside the 15% the estimator is held to")
+        return True, f"{est} vs {real} real ({err:+.1f}%)"
+    case("[tokens] the estimate lands within 15% of a real count",
+         estimate_lands_near_a_real_count)
+
+    def estimate_is_not_characters_over_four():
+        """Measured 2026-09-22: len/4 is out by -9.0% on prose and +5.0% on
+        prose-plus-code, so the sign flips with the material and no divisor
+        fixes it. The regex pre-tokeniser is stable instead -- 3.5pp spread
+        across held-out batches against 8.9pp -- which is what makes its one
+        scale factor transfer. TODO-price-table.md has the tables."""
+        for probe in ("word " * 400, "x=1;\n" * 200, "— ő ü ä " * 100):
+            if LLM.estimate_tokens(probe) == max(1, round(len(probe) / 4)):
+                return False, ("estimate_tokens is still len/4, whose error "
+                               "changes sign with the material")
+        return True, "not a character count"
+    case("[tokens] the estimate is not a bare character count",
+         estimate_is_not_characters_over_four)
+
     for ok, name, detail in results:
         print(f"  {'pass' if ok else 'FAIL'}  {name:<62} {detail}")
     bad = sum(1 for ok, _, _ in results if not ok)

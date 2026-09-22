@@ -17,6 +17,7 @@ save a few lines and cost the one property this project has defended even for
 """
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 
@@ -203,25 +204,48 @@ def key_usage(api_key: str | None = None) -> dict:
         return json.loads(r.read().decode("utf-8"))["data"]
 
 
+# The split a GPT-family BPE performs *before* merging pairs. Counting these
+# is not tokenising -- merges only ever reduce the count -- but it tracks the
+# real number far more steadily than any character count does, because it
+# reacts to word and punctuation structure rather than to length alone.
+_PRETOKEN = re.compile(
+    r"'s|'t|'re|'ve|'m|'ll|'d| ?[A-Za-z]+| ?\d+| ?[^\sA-Za-z\d]+|\s+",
+    re.UNICODE)
+
+# Pre-tokens are fewer than real tokens; measured 2026-09-22 the ratio is
+# 1.055. Unlike a characters-per-token divisor this transfers, and the
+# difference is the whole point: a scale factor on a *stable* estimator
+# generalises, one on an unstable estimator only fits the last thing measured.
+_PRETOKEN_TO_TOKEN = 1.055
+
+
 def estimate_tokens(text: str) -> int:
-    """A rough, offline, always-labelled estimate: ~4 characters per token.
+    """A rough, offline, always-labelled estimate of the token count.
 
-    **Measured 2026-09-22 against real usage.prompt_tokens, and the error is
-    material-dependent rather than a fixed bias**: prose-only corpus documents
-    imply 3.64 characters per token (this undercounts by 9.0%), mixed prose and
-    code imply 4.20 (it overcounts by 5.0%). The sign flips, so there is no
-    better constant -- refitting the divisor to 3.64 makes the second sample
-    worse, at +15.4%. A real BPE tokenizer does not fix the mean either, since
-    the default model is Gemini and the available tokenizers are not its; what
-    it fixes is the spread, from 20.4 points to 3.0. TODO-price-table.md has
-    the table and the reason that is not worth a dependency yet.
+    **This was `len(text) / 4` until 2026-09-22, and that was not merely
+    imprecise -- its error changed sign with the material.** Measured against
+    real `usage.prompt_tokens` from OpenRouter for the default model, on
+    prompts built by the real `--cost-calculation` path: prose-only corpus
+    documents imply 3.64 characters per token, so `len/4` undercounts by
+    9.0%; mixed prose and code imply 4.20, so it overcounts by 5.0%. There is
+    therefore no better divisor to pick -- refitting to 3.64 makes the second
+    sample worse, at +15.4%.
 
-    Not exact and cannot be, honestly: as far as this project can establish,
-    Anthropic publishes no offline tokenizer, and counting tokens is itself
-    an API call for at least one named model family — which would defeat
-    `--cost-calculation`'s one hard promise of making no network call
-    (decision 4, 2026-09-11). Every caller of this must label its output as
-    an estimate; the character and call counts around it are exact and must
-    say so too.
+    Counting BPE pre-tokens instead and scaling once gives, on **held-out**
+    material with the factor carried over unchanged: -0.7% aggregate, -3.2%
+    worst batch, 3.5 points of spread, against `len/4`'s +4.7%, +6.7% and
+    8.9. That held-out check is what says the constant generalises rather
+    than fits.
+
+    **No dependency, deliberately.** `tiktoken` was measured and is no better
+    for this: it is an OpenAI BPE while the default model is Gemini, so it
+    cannot be exact either, landing at a stable -5.4%. It would cost 4.6 MB
+    installed plus a 1.6-3.4 MB vocabulary that it downloads on first use --
+    and that download fails offline, which would break guarantee 2 on a clean
+    machine. Six lines of `re` get the same stability for nothing.
+
+    Still an estimate, and every caller must label it as one: no offline
+    *exact* count is available for the model families this project targets.
+    `TODO-price-table.md` carries the tables and the trigger for revisiting.
     """
-    return max(1, round(len(text) / 4))
+    return max(1, round(len(_PRETOKEN.findall(text)) * _PRETOKEN_TO_TOKEN))
