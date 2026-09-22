@@ -1,138 +1,131 @@
-# TODO — the hardcoded price table, and the constraint that produced it
+# TODO — what `--cost-calculation` gets wrong, and which half is worth fixing
 
-**Not urgent, and not to be left in the code either.** `src/llm.py:PRICE_TABLE`
-is a hand-maintained dict of USD per million input tokens. It exists because of
-one over-tight sentence in the v0.3.0 spec, it is already wrong, and the fix is
-small. Written 2026-09-22, after v0.3.0 shipped.
+**Two numbers feed a cost estimate: a token count and a price. Both are wrong,
+and measured 2026-09-22 the token count is the one that matters.** This file
+started out arguing for fetching prices. Measuring reversed it.
 
 ---
 
-## What actually caused it, which is not what it looks like
+## Decided: the price table stays hand-maintained
 
-**It was not the one-seam rule.** The human's requirement was that model calls
-not be scattered — that there be a single place that knows how to reach a
-model, the way `src/markdown.py` is the one pandoc seam. That requirement is
-correct, is what `src/llm.py` implements, and is held by a grep test. Nothing
-about it forbids a second endpoint.
+**No fetching machinery.** The human's call, 2026-09-22, and the measurement
+below supports it — chasing price precision while the token count carries a
+larger and less predictable error is polishing the wrong number.
 
-**It was guarantee 1.** The spec wrote both of these, four hundred lines apart:
+`src/llm.py:PRICE_TABLE` goes stale: `deepseek/deepseek-chat` moved 0.26 →
+0.32 within five days of the table being written from the live list, one entry
+of eight, 23%. **Refresh it by hand when a price matters.** `GET
+https://openrouter.ai/api/v1/models` needs no authentication — verified, HTTP
+200 with no `Authorization` header — so checking is one `curl` and no
+credential.
 
-> With the switch, **no API call happens**. Local tokenisation counts what
-> would be sent and prints it; with `--model`, the price per million tokens is
-> **fetched** and multiplied.
+The table's second job must survive any change: it carries the four measured
+models with their accuracy as comments, and no live fetch reproduces that. See
+`docs/decisions.md`, "The classifying model".
 
-> 1. **`--cost-calculation` makes no network call**, with or without
->    `--model`. Sabotage: point the endpoint at a closed port and confirm it
->    still exits 0.
+*Considered and dropped:* a live fetch (breaks guarantee 1); a runtime disk
+cache (would be the first tool state living outside a base, in a project whose
+stated property is that there is no config file); a generated-and-committed
+table on the `tools/schema_tables.py` pattern (sound, but machinery for the
+smaller error).
 
-Both cannot hold: fetching a price is a network call however free it is. The
-implementing agent found the contradiction, said so, and sided with the
-guarantee — which was the right call, because the guarantee had a test behind
-it and the prose did not. `docs/decisions.md`, "`--cost-calculation` prices
-from a static table, never a fetch", records that reasoning and the accepted
-staleness cost.
+## The token count is the larger error, and no constant fixes it
 
-So this is not a mistake anyone made. It is a specification that said two
-things, resolved in the safe direction, exactly as it should have been. The
-resolution is what needs revisiting, not the judgement.
+`estimate_tokens` is `len(text) / 4`. Measured against real
+`usage.prompt_tokens` returned by OpenRouter for `google/gemini-3.8-flash`, on
+prompts built by the real `--cost-calculation` code path:
 
-## The cost is no longer hypothetical
-
-Measured 2026-09-22 against the live OpenRouter model list, **five days** after
-the table was written from that same source:
-
-| model | table | live |
+| material | implied chars/token | `chars/4` error |
 |---|---|---|
-| `deepseek/deepseek-chat` | 0.26 | **0.32** |
+| prose-only corpus documents | **3.64** | **−9.0%** |
+| mixed prose and code-heavy documents | **4.20** | **+5.0%** |
 
-One of eight entries moved 23% in five days. The other seven still match. That
-is the shape of the problem: it does not fail, it quietly answers a
-cost question wrong, and nothing in the tool can tell.
+**The sign flips with the material.** A 14-point swing between two samples of
+the same corpus means this is not a bias to correct but a dependence on what is
+being counted.
 
-## Two facts that make this easier than it looks
+**Refitting the constant makes it worse.** A divisor of 3.64, fitted to the
+first sample, gives **+15.4%** on the second against `chars/4`'s +5.0%. Any
+single constant is overfitted to whatever was measured last, which is why no
+new one is recommended here.
 
-**`GET https://openrouter.ai/api/v1/models` requires no authentication.**
-Verified 2026-09-22: HTTP 200 with no `Authorization` header at all. So
-fetching prices needs no credential, cannot spend money, and does not depend
-on the user having configured a key. That removes most of what would otherwise
-make a fetch objectionable.
+## A real tokenizer fixes the stability, not the accuracy
 
-**It is one GET returning every model's prices**, so a single call prices any
-`--model` the user names, including ones no table would have anticipated —
-which is the case the table serves worst today.
+Seven samples, 154,611 characters, 36,817 real tokens:
 
-## What must not change
+| estimator | aggregate error | worst batch | spread across batches |
+|---|---|---|---|
+| `chars/4` (shipped) | +5.0% | −11.6% | **20.4 pp** |
+| `chars/3.64` (refitted) | +15.4% | +19.6% | 22.5 pp |
+| `tiktoken` `o200k_base` | −5.4% | −7.7% | **3.0 pp** |
+| `tiktoken` `cl100k_base` | −5.6% | −7.6% | 2.7 pp |
 
-**Guarantee 2: the suites never make a network call.** This is currently a
-real property, not an assertion — it was verified by patching
-`socket.connect` to raise on every non-loopback address and confirming all 26
-suites and the whole verify script stayed green. Any design here keeps the
-call injectable and keeps the suites offline. This is the constraint with
-teeth; guarantee 1 is the one worth reopening.
+**tiktoken is not more accurate at the mean.** It is an OpenAI BPE and the
+default model is Gemini, so it cannot be exact. It is **consistent**: a stable
+−5.4% across material that swings `chars/4` by twenty points. A stable bias is
+correctable by one multiplier; an unstable one is not. With a ×1.057 correction
+the aggregate goes to roughly zero and the worst batch to about ±2%.
 
-**`--cost-calculation` must still work with no network at all.** Someone on a
-plane asking what a run would cost should get an answer, and the answer should
-not become an error. Whatever replaces the table falls back to a committed
-price rather than failing.
+That is the argument for a dependency, and for a number whose whole job is to
+be trusted before spending money it is a good one. It is not the argument that
+was expected, so: **the win is predictability, not precision.**
 
-## Three shapes, none chosen
+## The obstacle is packaging, not principle
 
-1. **Relax guarantee 1 to "makes no *billable* call."** Fetch live, fall back
-   to the committed table when offline, say which was used. Honest and simple; costs the clean
-   "points the endpoint at a closed port and exits 0" sabotage, which would
-   need rewriting rather than deleting.
-2. **Generate the table, commit it, and guard it with a test** — the same
-   shape `tools/schema_tables.py` already has for the whitepaper's appendix,
-   which is generated, committed between markers, and held by
-   `test_grammar.py` against what the generator produces. A
-   `tools/refresh_prices.py` fetches `/api/v1/models` and writes the table;
-   the output is committed, so it is versioned, diffable and reviewable, and
-   **a price move shows up as a line in a commit instead of vanishing into a
-   cache**. The `0.26 -> 0.32` above would have been visible. A test can hold
-   that the committed table parses and covers the default model; it cannot
-   hold that it is *fresh*, because that needs a network call and the suites
-   may never make one. Refreshing becomes a step in the release procedure, the
-   way freezing the whitepaper already is.
-3. **A connection object that fetches at construction** — the human's own
-   sketch. Prices are an attribute of the thing that knows how to reach the
-   provider, which is where they belong conceptually. Needs care that
-   `--cost-calculation` without `--model` never constructs one, or guarantee 1
-   dies as a side effect of an import.
+**`tiktoken` downloads its vocabulary on first use and fails without a
+network.** Verified 2026-09-22 against a `socket.connect` block proven live:
 
-**Option 2 keeps every existing guarantee; option 3 is the better runtime
-design.** They are not exclusive — the connection object can fall back to the
-generated table when offline.
+- cold cache, network blocked → `RuntimeError: BLOCKED`, from
+  `openaipublic.blob.core.windows.net`
+- warm cache, network blocked → works
 
-*A runtime disk cache was considered and dropped.* Writing fetched prices to a
-cache file under `.compost/` or `~/.cache/` looks like the smallest change and
-is not: it would be the **first piece of tool state living outside a base**, in
-a project whose stated property is that there is no environment variable and no
-config file, so a base cannot be half-configured. Prices under `.compost/`
-would also make them part of the knowledge base, which they are not. Option 2
-gets the same offline guarantee with no new state at all.
+So a bare `pip install tiktoken` breaks **guarantee 1** (`--cost-calculation`
+makes no network call) and **guarantee 2** (the suites never make one) on any
+clean machine — and guarantee 2 is currently a real property, verified by
+patching `socket.connect` and watching the whole board stay green.
 
-## Measure before designing, as always
+Fixable; every option is about where the vocabulary lives.
 
-- **How often do prices actually move?** One sample of one drift over five days
-  is not a rate. Poll the models list daily for a fortnight before deciding how
-  often a refresh has to run — otherwise the cadence is a guess wearing a
-  number, and under option 2 it is also a question about how often somebody has
-  to remember to do it.
-- **How wrong is the whole estimate anyway?** The token count is already
-  explicitly an estimate — no offline exact tokenizer exists for the model
-  families this project targets, which is why `--cost-calculation` labels it.
-  A price correct to the cent multiplied by a token count correct to ±20%
-  buys nothing. **If the token estimate dominates the error, this whole TODO
-  is worth less than it looks**, and that is the first thing to check.
+1. **Vendor the BPE file** and load it via `tiktoken.Encoding` rather than
+   `get_encoding`. Costs a few MB in the repository and a provenance note; buys
+   a hard offline guarantee.
+2. **HuggingFace `tokenizers`** with a tokenizer JSON committed beside it —
+   same trade, and it can carry a tokenizer matching the model family rather
+   than an OpenAI one.
+3. **Ship nothing; degrade explicitly.** Use a tokenizer if it is importable
+   *and* loads offline, else `chars/4`, and have `--cost-calculation` say which
+   it used. Keeps `dependencies = []` true and makes the better number
+   available to anyone who installs the extra.
+
+**Option 3 costs nothing and is honest**, and is the recommended start: the
+flag already labels its output an estimate, so labelling *which* estimate is a
+small extension of what exists.
+
+## Tokenizer endpoints exist, and do not help here
+
+Anthropic publishes `POST /v1/messages/count_tokens`; Google publishes
+`countTokens`. Both are exact and free — and both are **network calls**, which
+is the one thing `--cost-calculation` promises never to make, and both are
+**provider-specific**, so honouring them means an integration per model family
+inside a seam whose whole point is to be one. A cost estimate does not justify
+that. Written down so the question is not reopened without this paragraph.
+
+## What to do, in order
+
+1. **Nothing, while nobody acts on the estimate.** The flag answers "what would
+   this cost before I run it", and a pass over the human's whole base is about
+   $0.50. At that scale a 10% error changes no decision. **This is worth doing
+   when the numbers get big enough to act on**, and that trigger has not fired.
+2. When it does: option 3, with the correction factor **re-measured** rather
+   than copied from this file. Seven samples on one model shows the shape; it
+   does not pin a multiplier.
+3. Leave the price table alone unless a specific price is known to be wrong.
 
 ## Related
 
 - `docs/decisions.md`, "`--cost-calculation` prices from a static table, never
-  a fetch" — the original reasoning, still valid for what it decided.
-- `docs/decisions.md`, "The classifying model" — why the table carries the
-  measured models with their accuracy as comments, which is a second job it is
-  doing and which a live fetch does **not** replace. Whatever happens to the
-  prices, the record of which models were measured and what they scored has to
-  survive somewhere.
+  a fetch" — the original reasoning, still standing.
+- `docs/decisions.md`, "The classifying model" — the accuracy record the table
+  carries as comments, which outlives any change to how prices are obtained.
 - `TODO-ai-call-audit.md` — the audit establishing `src/` had never called a
   model before v0.3.0.

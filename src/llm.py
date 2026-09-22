@@ -71,9 +71,11 @@ class LLMError(RuntimeError):
 # than guessed at.
 #
 # It has already gone stale: deepseek/deepseek-chat moved 0.26 -> 0.32 in the
-# five days after this table was written from the live list. The constraint
-# that produced it is worth reopening -- /api/v1/models needs no auth at all,
-# so a fetch costs nothing and risks no credential. TODO-price-table.md.
+# five days after this table was written from the live list. Refresh it by
+# hand -- /api/v1/models needs no auth, so checking is one curl. Decided
+# 2026-09-22 not to build fetching machinery: measured, the token count below
+# carries a larger and far less predictable error than the price does, so
+# automating the price is polishing the wrong number. TODO-price-table.md.
 PRICE_TABLE = {
     # The four measured on 2026-09-17, marked with what they scored for
     # page accuracy on the harder arm (headings stripped). The rest are
@@ -171,6 +173,16 @@ def key_usage(api_key: str | None = None) -> dict:
 
 def estimate_tokens(text: str) -> int:
     """A rough, offline, always-labelled estimate: ~4 characters per token.
+
+    **Measured 2026-09-22 against real usage.prompt_tokens, and the error is
+    material-dependent rather than a fixed bias**: prose-only corpus documents
+    imply 3.64 characters per token (this undercounts by 9.0%), mixed prose and
+    code imply 4.20 (it overcounts by 5.0%). The sign flips, so there is no
+    better constant -- refitting the divisor to 3.64 makes the second sample
+    worse, at +15.4%. A real BPE tokenizer does not fix the mean either, since
+    the default model is Gemini and the available tokenizers are not its; what
+    it fixes is the spread, from 20.4 points to 3.0. TODO-price-table.md has
+    the table and the reason that is not worth a dependency yet.
 
     Not exact and cannot be, honestly: as far as this project can establish,
     Anthropic publishes no offline tokenizer, and counting tokens is itself
