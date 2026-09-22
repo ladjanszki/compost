@@ -69,6 +69,11 @@ class LLMError(RuntimeError):
 # a small, hand-maintained table, in USD per million input tokens, that will
 # go stale and says so. A model missing from it prices as "unknown" rather
 # than guessed at.
+#
+# It has already gone stale: deepseek/deepseek-chat moved 0.26 -> 0.32 in the
+# five days after this table was written from the live list. The constraint
+# that produced it is worth reopening -- /api/v1/models needs no auth at all,
+# so a fetch costs nothing and risks no credential. TODO-price-table.md.
 PRICE_TABLE = {
     # The four measured on 2026-09-17, marked with what they scored for
     # page accuracy on the harder arm (headings stripped). The rest are

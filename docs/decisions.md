@@ -848,6 +848,15 @@ prices move and this table will not follow them — and that is the accepted
 cost of a flag whose one hard promise is that it never touches the network,
 even for a read that would itself have been free.
 
+**Reopened as a TODO, 2026-09-22, and the staleness is no longer
+hypothetical:** `deepseek/deepseek-chat` moved 0.26 → 0.32 five days after
+this table was written from the live list. `TODO-price-table.md` carries what
+is worth knowing before redeciding it — chiefly that the guarantee, not the
+one-seam rule, is what forbids the fetch, and that `/api/v1/models` requires
+no authentication at all, so fetching prices spends nothing and needs no key.
+The decision above stands until someone does that work; it is recorded as
+reopened rather than edited, because it was right on the evidence it had.
+
 ## The classifying model: measured against ground truth, not chosen by price
 
 **Measured 2026-09-17, after v0.3.0 was built and before it shipped.** The
