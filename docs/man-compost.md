@@ -458,16 +458,24 @@ revising it and re-ingesting with `--updates=GUID` is how a prompt change is
 versioned, and the run records which `prompt_version` (the file's own
 frontmatter field) it used.
 
-**`--cost-calculation` makes no network call, with or without `--model`.**
-It reports the exact block count (`x of y`, oversized ones named apart), the
-exact character count, and the exact call count at the chosen batch size;
-the token count and, with `--model`, the price are always printed labelled
-`(estimate)` — no model family named in this project publishes an offline
-tokenizer, so counting exactly would itself be a network call, which would
-defeat the one promise this flag makes. `--model` prices against a small
-**hardcoded** table in `src/llm.py`; a model not in it prices as "unknown"
-rather than fetched, on purpose — the alternative would be a network call
-`--cost-calculation` is not supposed to make.
+**`--cost-calculation` never sends a completion, and answers even with no
+network.** It reports the exact block count (`x of y`, oversized ones named
+apart), the exact character count, and the exact call count at the chosen
+batch size; the token count and, with `--model`, the price are always printed
+labelled `(estimate)` — no model family named in this project publishes an
+offline tokenizer, so an exact count is not available offline at all.
+
+**`--model` prices against the live list**, fetched when the run's connection
+object is built. `GET /api/v1/models` is free and needs no key, so this
+spends nothing and cannot fail a run: if the fetch does not succeed, the exact
+numbers still print, the line says why there is no price, and the exit is
+clean. There is no price cache and no table to maintain — the connection is
+short-lived, so "fetched at construction" and "live" are the same thing.
+
+This replaced a hardcoded table on 2026-09-22, after one of its eight entries
+moved 23% within five days of being written. A stale price does not error; it
+answers wrong quietly, which is the failure this flag exists to prevent.
+`docs/decisions.md`, "Prices are fetched, not tabled".
 
 A bad response fails loudly and writes nothing: the count of lines returned
 must match the count of fragments sent, every label returned must be one the

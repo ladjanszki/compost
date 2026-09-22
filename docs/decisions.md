@@ -832,30 +832,54 @@ map, or material more thoroughly unrelated to it could behave differently.
 Recorded here so the next person who revisits `prompts/concept-map.md`'s
 `version` field inherits a number instead of a guess.
 
-## `--cost-calculation` prices from a static table, never a fetch
+## Prices are fetched, not tabled — and guarantee 1 changed shape to allow it
 
-The v0.3.0 draft's own prose said the price per token would be "fetched"
-when `--model` is given; the guarantee it also wrote down says
-`--cost-calculation` makes no network call **with or without** `--model`.
-Both cannot be true — a live fetch of OpenRouter's models list is a network
-call regardless of how harmless or free it is.
+**Reversed 2026-09-22.** v0.3.0 shipped a hand-maintained `PRICE_TABLE`
+because the spec said two incompatible things — its prose said the price is
+"fetched", its guarantee 1 said `--cost-calculation` makes no network call
+*with or without* `--model` — and the implementing agent sided with the
+guarantee, which was right on the evidence it had.
 
-**Sided with the guarantee.** `src/llm.py:PRICE_TABLE` is a small,
-hand-maintained dict of USD per million input tokens for a few named
-models; a model missing from it prices as "no local price for X" rather
-than being guessed at or fetched live. It will go stale — OpenRouter's
-prices move and this table will not follow them — and that is the accepted
-cost of a flag whose one hard promise is that it never touches the network,
-even for a read that would itself have been free.
+**The evidence changed within five days.** `deepseek/deepseek-chat` moved 0.26
+→ 0.32, one entry of eight, 23%, and nothing in the tool could tell. That is
+the failure mode a cost estimate exists to prevent: it does not error, it
+quietly answers wrong.
 
-**Reopened as a TODO, 2026-09-22, and the staleness is no longer
-hypothetical:** `deepseek/deepseek-chat` moved 0.26 → 0.32 five days after
-this table was written from the live list. `TODO-price-table.md` carries what
-is worth knowing before redeciding it — chiefly that the guarantee, not the
-one-seam rule, is what forbids the fetch, and that `/api/v1/models` requires
-no authentication at all, so fetching prices spends nothing and needs no key.
-The decision above stands until someone does that work; it is recorded as
-reopened rather than edited, because it was right on the evidence it had.
+**So guarantee 1 was rewritten rather than the table maintained.** It now
+reads: `--cost-calculation` **never sends a completion**, and **still answers
+when the network is gone**. Both halves are tested — one watches for a
+`chat/completions` URL and fails if one is ever requested, the other blocks
+the network entirely and asserts the exact numbers still print and the exit is
+still clean.
+
+That is a weaker promise than "no network call at all" and a more useful one.
+The old form bought a clean sabotage — point the endpoint at a closed port,
+exit 0 — at the price of a number that goes stale in silence. The new form
+keeps the sabotage (the closed port still exits 0, it just prints *why* there
+is no price) and drops the staleness.
+
+**What makes this cheap is that the price list is free and keyless.** Verified:
+`GET /api/v1/models` returns HTTP 200 with no `Authorization` header at all. So
+the fetch spends nothing, needs no credential, and cannot be the thing that
+makes a run fail.
+
+**The shape is the human's own: a short-lived connection object.**
+`llm.Connection` fetches prices when it is built and multiplies at call time.
+Because it does not outlive the command that made it, "at construction" and
+"live" are the same thing — **there is no cache, no refresh to remember, and
+no state on disk**. A runtime price cache was considered and rejected on those
+grounds: it would have been the first tool state living outside a base, in a
+project whose stated property is that there is no config file.
+
+`fetch` is injectable for the same reason `ask` is, so **guarantee 2 is
+untouched**: the suites never reach the network, verified from outside by
+patching `socket.connect` and confirming the whole board stays green.
+
+**What was lost, and where it went.** The old table carried the four measured
+models with their accuracy as comments, and a live fetch does not reproduce
+that. It lives in "The classifying model" below, which is where a record about
+model *quality* belongs — it was only ever in the price table because the price
+table happened to be the list of models somebody had typed out.
 
 ## The classifying model: measured against ground truth, not chosen by price
 
