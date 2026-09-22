@@ -1046,3 +1046,62 @@ that this is a procedure rather than a problem. Making guids survive a
 revision is a real design question about identity, and is not being answered
 here; it is the same shape as the semantic clock this project has declined to
 build three times.
+
+## The token estimate counts pre-tokens, and needs no tokenizer library
+
+**Changed 2026-09-22.** `estimate_tokens` was `len(text) / 4`. The problem was
+not that it was rough — a cost estimate is allowed to be rough — but that its
+error **changed sign with the material**, which means no divisor fixes it.
+
+Measured against real `usage.prompt_tokens` returned by OpenRouter for the
+default model, on prompts built by the real `--cost-calculation` code path:
+
+| material | implied chars/token | `len/4` error |
+|---|---|---|
+| prose-only corpus documents | 3.64 | **−9.0%** |
+| mixed prose and code | 4.20 | **+5.0%** |
+
+**Refitting the divisor made it worse.** Setting it to 3.64, fitted to the
+first sample, gives +15.4% on the second against `len/4`'s +5.0% — fitting to
+the last thing measured, which is the failure this project has now recorded
+twice in one release.
+
+**Counting BPE pre-tokens fixes the stability, which is what actually
+mattered.** A pre-token is the split a GPT-family tokeniser performs *before*
+merging pairs; counting them is not tokenising, since merges only ever reduce
+the count, but it reacts to word and punctuation structure rather than to
+length alone. Scaled once by 1.055, on **held-out** material with the factor
+carried over unchanged:
+
+| estimator | aggregate | worst batch | spread |
+|---|---|---|---|
+| `len/4` | +4.7% | +6.7% | 8.9 pp |
+| pre-tokens ×1.055 | **−0.7%** | **−3.2%** | **3.5 pp** |
+
+**The held-out validation is the load-bearing part.** A scale factor on a
+stable estimator generalises; one on an unstable estimator only describes the
+sample it was fitted to. That is exactly why 3.64 failed and 1.055 did not,
+and it is the difference between calibrating and overfitting.
+
+### `tiktoken` was measured and rejected on the merits
+
+Not on the dependency rule. It is an OpenAI BPE and the default model is
+Gemini, so it **cannot be exact either** — it lands at a stable −5.4%, with a
+2.7 pp spread against the regex's 3.5. For that it would cost **4.6 MB**
+installed, plus a vocabulary it **downloads on first use** (1.6 MB for
+`cl100k_base`, 3.4 MB for `o200k_base`) — and that download **fails offline**,
+verified against a `socket.connect` block proven live, which would break
+guarantee 2 on any clean machine unless the vocabulary were vendored.
+
+Six lines of `re` get the same stability for none of that. `dependencies = []`
+stays true here on the evidence rather than on principle, which is the only
+way this project has ever wanted to keep it.
+
+### Why prices could be fetched and token counts cannot
+
+Anthropic and Google both publish exact, free token-counting endpoints. The
+asymmetry with prices is not about cost or authentication: `GET /api/v1/models`
+is **one endpoint that answers for every model**, while counting tokens exactly
+means **one integration per provider family** inside a seam whose whole point
+is to be one. That is the reason, and it is worth stating because "it is a
+network call" is not — the price fetch is a network call too.
