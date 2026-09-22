@@ -72,34 +72,52 @@ teeth; guarantee 1 is the one worth reopening.
 
 **`--cost-calculation` must still work with no network at all.** Someone on a
 plane asking what a run would cost should get an answer, and the answer should
-not become an error. Whatever replaces the table degrades to a cached or
-built-in price rather than failing.
+not become an error. Whatever replaces the table falls back to a committed
+price rather than failing.
 
 ## Three shapes, none chosen
 
 1. **Relax guarantee 1 to "makes no *billable* call."** Fetch live, fall back
-   to a cached copy, say which was used. Honest and simple; costs the clean
+   to the committed table when offline, say which was used. Honest and simple; costs the clean
    "points the endpoint at a closed port and exits 0" sabotage, which would
    need rewriting rather than deleting.
-2. **Cache to disk, refresh explicitly.** Prices land in a cache file; a
-   separate `--refresh-prices` is the only thing that fetches.
-   `--cost-calculation` stays strictly offline and guarantee 1 survives
-   untouched. Costs a new flag and a cache-staleness question of its own.
+2. **Generate the table, commit it, and guard it with a test** — the same
+   shape `tools/schema_tables.py` already has for the whitepaper's appendix,
+   which is generated, committed between markers, and held by
+   `test_grammar.py` against what the generator produces. A
+   `tools/refresh_prices.py` fetches `/api/v1/models` and writes the table;
+   the output is committed, so it is versioned, diffable and reviewable, and
+   **a price move shows up as a line in a commit instead of vanishing into a
+   cache**. The `0.26 -> 0.32` above would have been visible. A test can hold
+   that the committed table parses and covers the default model; it cannot
+   hold that it is *fresh*, because that needs a network call and the suites
+   may never make one. Refreshing becomes a step in the release procedure, the
+   way freezing the whitepaper already is.
 3. **A connection object that fetches at construction** — the human's own
    sketch. Prices are an attribute of the thing that knows how to reach the
    provider, which is where they belong conceptually. Needs care that
    `--cost-calculation` without `--model` never constructs one, or guarantee 1
    dies as a side effect of an import.
 
-**Option 2 keeps every existing guarantee and is the smallest change. Option 3
-is the better design.** They are not exclusive: the connection object can own
-the cache.
+**Option 2 keeps every existing guarantee; option 3 is the better runtime
+design.** They are not exclusive — the connection object can fall back to the
+generated table when offline.
+
+*A runtime disk cache was considered and dropped.* Writing fetched prices to a
+cache file under `.compost/` or `~/.cache/` looks like the smallest change and
+is not: it would be the **first piece of tool state living outside a base**, in
+a project whose stated property is that there is no environment variable and no
+config file, so a base cannot be half-configured. Prices under `.compost/`
+would also make them part of the knowledge base, which they are not. Option 2
+gets the same offline guarantee with no new state at all.
 
 ## Measure before designing, as always
 
 - **How often do prices actually move?** One sample of one drift over five days
-  is not a rate. Poll the models list daily for a fortnight before choosing a
-  cache lifetime — otherwise the lifetime is a guess wearing a number.
+  is not a rate. Poll the models list daily for a fortnight before deciding how
+  often a refresh has to run — otherwise the cadence is a guess wearing a
+  number, and under option 2 it is also a question about how often somebody has
+  to remember to do it.
 - **How wrong is the whole estimate anyway?** The token count is already
   explicitly an estimate — no offline exact tokenizer exists for the model
   families this project targets, which is why `--cost-calculation` labels it.
