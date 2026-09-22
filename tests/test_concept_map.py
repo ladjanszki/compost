@@ -460,19 +460,56 @@ def main():
          g13_check_and_schema_clean)
 
     # -- guarantee 14 -----------------------------------------------------
-    def g14_only_llm_reaches_the_network():
+    # What this is actually for: not defending against an adversary, but
+    # catching a second model call added later that reads as ordinary Python.
+    # A future contributor reaching for `requests` or `import anthropic` is
+    # not being sneaky -- they are solving a problem the obvious way, and the
+    # cost is that the base grows records nobody can attribute to a run. So
+    # the list below is deliberately broad and names families rather than one
+    # library, and the failure says which file and which token.
+    #
+    # Two things are deliberately NOT flagged. `http.server` in serve.py is a
+    # server, not a client. `subprocess` in markdown.py and draw.py runs
+    # pandoc and graphviz, which is what those seams are for -- so subprocess
+    # is caught only when the binary it names is a model CLI, which is the
+    # `tools/loop.py` anti-pattern this project already points at.
+    #
+    # Scope is `src/`. `tools/` is knowingly out: TODO-ai-call-audit.md names
+    # the two occurrences there and loop.py's hardcoded `claude` is one.
+    HTTP_CLIENTS = r"urllib\.request|urlopen|http\.client|httpx|aiohttp|urllib3|requests\.(get|post|Session)"
+    MODEL_SDKS = (r"\bimport\s+(openai|anthropic|cohere|litellm|ollama|groq|"
+                  r"replicate|mistralai|together|transformers|tiktoken)\b"
+                  r"|from\s+(openai|anthropic|google\.generativeai|google\.genai|"
+                  r"litellm|ollama|transformers|tiktoken)\b")
+    # The binary must be the thing actually invoked, not merely a word in the
+    # file: a first pass matched `"claude"` inside a comment about a CSS
+    # selector in views.py, which shells out to pandoc. "llm" and "claude" are
+    # ordinary words in this repository, so position is what makes this safe.
+    MODEL_CLIS = (r"subprocess\.(run|Popen|call|check_output|check_call)\(\s*"
+                  r"\[?\s*[\"\'](claude|llm|ollama|openai|aichat)\b")
+    PROVIDER_HOSTS = r"openrouter|api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis"
+
+    def g14_only_llm_reaches_a_model():
         src = HERE.parent / "src"
         bad = []
-        for f in src.glob("*.py"):
-            if f.name == "llm.py":
-                continue
+        for f in sorted(src.glob("*.py")):
             text = f.read_text()
-            if re.search(r"urllib\.request|urlopen|http\.client|openrouter",
-                        text, re.I):
-                bad.append(f.name)
-        return not bad, ", ".join(bad)
-    case("[14] nothing in src/ reaches the network except llm.py",
-         g14_only_llm_reaches_the_network)
+            if f.name != "llm.py":
+                for label, pat in (("http client", HTTP_CLIENTS),
+                                   ("model sdk", MODEL_SDKS),
+                                   ("provider host", PROVIDER_HOSTS)):
+                    m = re.search(pat, text, re.I)
+                    if m:
+                        bad.append(f"{f.name}: {label} {m.group(0)!r}")
+            # A model CLI shelled out to is a model call wherever it lives,
+            # llm.py included -- the seam is meant to be one HTTP call, not a
+            # subprocess nobody can inject a fake for.
+            m = re.search(MODEL_CLIS, text)
+            if m:
+                bad.append(f"{f.name}: model CLI {m.group(2)!r}")
+        return not bad, "; ".join(bad)
+    case("[14] nothing in src/ reaches a model except llm.py",
+         g14_only_llm_reaches_a_model)
 
     # -- the seam itself, permanently (CLAUDE.md: READER/ENDPOINT/MODEL each
     # defined exactly once). verify-0.3.0.sh checked this during the build
