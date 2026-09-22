@@ -431,11 +431,25 @@ def plan_concept_map(st: S.Store, map_root: str, prompt_root: str | None,
 
 def cost_calculation(st: S.Store, map_root: str, prompt_root: str | None = None,
                       model: str | None = None,
-                      batch_size: int = DEFAULT_BATCH_SIZE) -> str:
-    """`--cost-calculation`. No network call, with or without `model` --
-    guarantee 1. Every exact number (blocks, characters, calls) is reported
-    as exact; every estimated one (tokens, price) says so in the same line
-    it appears on -- guarantee 4.
+                      batch_size: int = DEFAULT_BATCH_SIZE,
+                      prices: dict | None = None, fetch_prices=None) -> str:
+    """`--cost-calculation`. **Never makes a billable call**, and never sends
+    a completion -- guarantee 1, in the form it took on 2026-09-22.
+
+    It may fetch the price list, which is free, keyless and one GET. It is
+    never *required* to: if the fetch fails the exact numbers still print and
+    the exit is still clean, so this answers offline too. That is a weaker
+    promise than "no network call at all" and a more useful one -- the old
+    form forced a hardcoded table, and a hardcoded price goes stale in
+    silence, which is the failure this flag exists to avoid.
+
+    `prices` short-circuits the fetch with a dict; `fetch_prices` replaces
+    how it is fetched. Both exist so the suites never touch the network
+    (guarantee 2).
+
+    Every exact number (blocks, characters, calls) is reported as exact;
+    every estimated one (tokens, price) says so in the same line it appears
+    on -- guarantee 4.
 
     `prompt_root` is optional here, unlike on a real run: this only affects
     whether an already-ingested prompt document's own blocks are excluded
@@ -474,16 +488,21 @@ def cost_calculation(st: S.Store, map_root: str, prompt_root: str | None = None,
         f"exists for the model families this project targets)",
     ]
     if model:
-        price = LLM.PRICE_TABLE.get(model)
+        if prices is None:
+            conn = LLM.Connection(model=model, fetch=fetch_prices)
+            prices, why = conn.prices, conn.price_error
+        else:
+            why = None
+        price = prices.get(model)
         if price is None:
             lines.append(
-                f"no local price for {model!r} -- --cost-calculation makes "
-                f"no network call, so only a model in llm.PRICE_TABLE can "
-                f"be priced")
+                f"no price for {model!r} -- "
+                + (f"the price list could not be fetched ({why})"
+                   if why else "the provider does not list it"))
         else:
             cost = input_tokens / 1_000_000 * price
-            lines.append(f"~${cost:.4f} at ${price}/M input tokens for "
-                        f"{model} (estimate)")
+            lines.append(f"~${cost:.4f} at ${price:g}/M input tokens for "
+                        f"{model} (estimate; price fetched live)")
     return "\n".join(f"  {l}" for l in lines)
 
 

@@ -60,35 +60,67 @@ class LLMError(RuntimeError):
     retrying and must name what it saw, so the caller is not left guessing.
     """
 
-# Static, not fetched — see docs/roadmap.md's `--cost-calculation` section
-# and this release's own report. The draft spec's prose says the price is
-# "fetched"; guarantee 1 says --cost-calculation makes no network call *with
-# or without* --model, and the verify script's NEW check for guarantee 1
-# points the endpoint at a closed port with no --model restriction. The two
-# read as contradictory, and this implementation sides with the guarantee:
-# a small, hand-maintained table, in USD per million input tokens, that will
-# go stale and says so. A model missing from it prices as "unknown" rather
-# than guessed at.
-#
-# It has already gone stale: deepseek/deepseek-chat moved 0.26 -> 0.32 in the
-# five days after this table was written from the live list. Refresh it by
-# hand -- /api/v1/models needs no auth, so checking is one curl. Decided
-# 2026-09-22 not to build fetching machinery: measured, the token count below
-# carries a larger and far less predictable error than the price does, so
-# automating the price is polishing the wrong number. TODO-price-table.md.
-PRICE_TABLE = {
-    # The four measured on 2026-09-17, marked with what they scored for
-    # page accuracy on the harder arm (headings stripped). The rest are
-    # unmeasured and priced only so --cost-calculation can answer for them.
-    "google/gemini-3.8-flash": 0.75,            # 99.4% -- the default
-    "anthropic/claude-opus-5": 5.00,            # 98.7% -- the ceiling
-    "google/gemini-2.5-flash-lite": 0.10,       # 81.2% -- below the bar
-    "openai/gpt-4o-mini": 0.15,                 # 39.3% -- below the bar
-    "google/gemini-2.5-flash": 0.30,
-    "anthropic/claude-sonnet-4.6": 3.00,
-    "openai/gpt-4.1-mini": 0.40,
-    "deepseek/deepseek-chat": 0.26,
-}
+def models_url() -> str:
+    """The models list, derived from `endpoint()` so the test override moves
+    both. Unauthenticated: verified 2026-09-22, HTTP 200 with no
+    `Authorization` header, so this spends nothing and needs no key."""
+    return endpoint().rsplit("/chat/completions", 1)[0] + "/models"
+
+
+def fetch_prices(timeout: int = 15) -> dict:
+    """`model id -> USD per million input tokens`, live.
+
+    **There is no price table.** A hardcoded one is a number that goes stale
+    without saying so: `deepseek/deepseek-chat` moved 0.26 -> 0.32 within five
+    days of one being written from this same endpoint. One free, keyless GET
+    removes the whole class of problem, and prices every model the operator
+    might name rather than the handful somebody remembered to list.
+    """
+    req = urllib.request.Request(
+        models_url(), headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    out = {}
+    for m in data.get("data", []):
+        try:
+            out[m["id"]] = float(m["pricing"]["prompt"]) * 1_000_000
+        except (KeyError, TypeError, ValueError):
+            continue        # a model that does not price its prompt tokens
+    return out
+
+
+class Connection:
+    """One short-lived object that knows how to reach the provider.
+
+    It fetches prices when it is built and multiplies at call time. Because
+    it does not outlive the command that made it, "at construction" and
+    "live" are the same thing, and there is no cache to go stale, no refresh
+    to remember and no state on disk.
+
+    `fetch` is injectable for exactly the reason `ask` is: the suites never
+    touch the network (guarantee 2), and that is verified from outside by
+    patching `socket.connect` rather than trusted.
+    """
+
+    def __init__(self, model: str | None = None, api_key: str | None = None,
+                 fetch=None):
+        self.model = model or MODEL
+        self.api_key = api_key
+        self.prices: dict = {}
+        self.price_error: str | None = None
+        try:
+            self.prices = (fetch or fetch_prices)()
+        except Exception as e:      # offline is not an error here
+            self.price_error = f"{type(e).__name__}: {e}"
+
+    def price_of(self, model: str | None = None):
+        """USD per million input tokens, or None if the list did not name it
+        (or could not be fetched). None is a reportable answer, never a
+        guess."""
+        return self.prices.get(model or self.model)
+
+    def ask(self, system: str, user: str) -> str:
+        return ask(system, user, self.model, self.api_key)
 
 
 def endpoint() -> str:

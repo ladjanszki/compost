@@ -137,23 +137,39 @@ def main():
         results.append((ok, name, detail))
 
     # -- guarantee 1 ---------------------------------------------------
-    def g1_no_network():
+    def g1_never_sends_a_completion():
+        """Guarantee 1, in the form it took on 2026-09-22. It used to read
+        "makes no network call at all", which forced a hardcoded price table
+        -- and a hardcoded price goes stale in silence, which is the failure
+        this flag exists to prevent. It may now fetch the free, keyless price
+        list. It may never send a completion, and it must still answer when
+        the network is gone."""
         import urllib.request
         orig = urllib.request.urlopen
+        sent = []
 
-        def boom(*a, **k):
-            raise AssertionError("--cost-calculation reached the network")
-        urllib.request.urlopen = boom
+        def watch(req, *a, **k):
+            url = req.full_url if hasattr(req, "full_url") else str(req)
+            if "chat/completions" in url:
+                sent.append(url)
+            raise AssertionError(f"unreachable: {url}")
+        urllib.request.urlopen = watch
         try:
             with tempfile.TemporaryDirectory() as d:
                 st, map_root, prompt_root, _ = build_base(Path(d))
                 out = L.cost_calculation(st, map_root, prompt_root=prompt_root,
-                                         model="openai/gpt-4o-mini")
-            return "estimate" in out.lower(), out.splitlines()[-1]
+                                         model=LLM.MODEL)
         finally:
             urllib.request.urlopen = orig
-    case("[1] --cost-calculation makes no network call, with --model",
-         g1_no_network)
+        if sent:
+            return False, f"a completion was sent: {sent}"
+        if "(exact)" not in out:
+            return False, "the exact numbers went missing with no network"
+        if "estimate" not in out.lower():
+            return False, "nothing is labelled an estimate"
+        return True, "no completion; exact numbers survive an unreachable network"
+    case("[1] --cost-calculation never sends a completion, and answers offline",
+         g1_never_sends_a_completion)
 
     # -- guarantee 2 -----------------------------------------------------
     def g2_suite_never_calls_llm():
@@ -614,8 +630,6 @@ def main():
         if LLM.MODEL != "google/gemini-3.8-flash":
             return False, (f"MODEL={LLM.MODEL!r}, measured default is "
                            "google/gemini-3.8-flash")
-        if LLM.MODEL not in LLM.PRICE_TABLE:
-            return False, "the default model has no price table entry"
         return True, LLM.MODEL
 
     case("[repair] the default model is the one that was measured",
@@ -639,6 +653,72 @@ def main():
         return True, "refused, naming the label"
     case("[repair] a map naming two labels the same is refused, not merged",
          duplicate_label_is_refused)
+
+    # -- live prices ------------------------------------------------------
+    def connection_fetches_prices_at_construction():
+        """The human's design: the object that knows how to reach the provider
+        owns the prices, fetches them when it is built, and multiplies at call
+        time. It is short-lived, so that is as live as it needs to be."""
+        seen = []
+        def fake_fetch():
+            seen.append(1)
+            return {"google/gemini-3.8-flash": 0.75, "openai/gpt-4o-mini": 0.15}
+        c = LLM.Connection(model="google/gemini-3.8-flash", fetch=fake_fetch)
+        if not seen:
+            return False, "constructing a Connection did not fetch prices"
+        if c.price_of("google/gemini-3.8-flash") != 0.75:
+            return False, f"wrong price: {c.price_of('google/gemini-3.8-flash')}"
+        if c.price_of("no/such-model") is not None:
+            return False, "an unknown model priced as something"
+        return True, f"fetched once, {len(c.prices)} models"
+    case("[prices] a Connection fetches prices when it is built",
+         connection_fetches_prices_at_construction)
+
+    def prices_come_from_the_wire_not_a_table():
+        """PRICE_TABLE is gone. A hardcoded price is a number that goes stale
+        silently; deepseek moved 23% in five days while the table said
+        otherwise."""
+        if hasattr(LLM, "PRICE_TABLE"):
+            return False, "llm.PRICE_TABLE still exists"
+        return True, "no hardcoded prices in llm.py"
+    case("[prices] there is no hardcoded price table",
+         prices_come_from_the_wire_not_a_table)
+
+    def cost_calculation_prices_from_live_data():
+        """--cost-calculation multiplies the estimate by a fetched price."""
+        with tempfile.TemporaryDirectory() as d:
+            st, map_root, prompt_root, _ = build_base(Path(d))
+            out = L.cost_calculation(
+                st, map_root, prompt_root=prompt_root,
+                model="google/gemini-3.8-flash",
+                prices={"google/gemini-3.8-flash": 0.75})
+        if "$" not in out:
+            return False, f"no price in the output: {out.splitlines()[-1]}"
+        if "estimate" not in out.lower():
+            return False, "the price is not labelled an estimate"
+        return True, out.splitlines()[-1].strip()
+    case("[prices] --cost-calculation multiplies by a fetched price",
+         cost_calculation_prices_from_live_data)
+
+    def cost_calculation_survives_an_unreachable_price_source():
+        """Guarantee 1 in its new form. Fetching a price is allowed -- it is
+        free and unauthenticated -- but it is never required: the exact
+        numbers still print when the fetch fails, and the exit is still
+        clean. A completion is never called either way."""
+        def fetch_boom():
+            raise RuntimeError("no network")
+        with tempfile.TemporaryDirectory() as d:
+            st, map_root, prompt_root, _ = build_base(Path(d))
+            out = L.cost_calculation(st, map_root, prompt_root=prompt_root,
+                                     model="google/gemini-3.8-flash",
+                                     fetch_prices=fetch_boom)
+        if "(exact)" not in out:
+            return False, "the exact numbers went missing when pricing failed"
+        if "$" in out:
+            return False, "a price was printed despite the fetch failing"
+        return True, out.splitlines()[-1].strip()
+    case("[prices] an unreachable price source still prints the exact numbers",
+         cost_calculation_survives_an_unreachable_price_source)
 
     for ok, name, detail in results:
         print(f"  {'pass' if ok else 'FAIL'}  {name:<62} {detail}")
