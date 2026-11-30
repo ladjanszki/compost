@@ -3,6 +3,35 @@
 This file overarches versions. Entries below the `v0` marker describe the
 LadybugDB-centric architecture that `v0` closes out.
 
+## Unreleased
+
+**A refused clipboard no longer looks like a dead page.** Reported from
+Obsidian's built-in Web Viewer: the HTML renders, clicking a block does
+nothing. The cause *there* was mundane and not a bug — `index.html` is a table
+of links, carries no `.block` and ships no script, so a click on the landing
+page has nothing to copy and correctly does nothing. In that viewer the script
+runs, `navigator.clipboard.writeText` resolves and `execCommand('copy')` works
+too, all three measured rather than assumed.
+
+It exposed a real defect on the way past. The click handler was
+`writeText(ref).then(toast)` — one arm, no `catch`, the toast only on the
+success path — so a browser that refuses the clipboard, or lacks the API and
+throws synchronously, produced a click that did visibly nothing:
+indistinguishable from a page whose script never ran, which is exactly how this
+came in. **The cost is not a failed copy but a lost handle** — the one string
+the human clicked for is never shown. `copyRef` now routes all four outcomes
+(resolved, rejected, API absent, API throwing) through one `done` that always
+shows the toast, falls back to a hidden-textarea `execCommand('copy')`, and when
+that fails too makes the pill selectable (`#toast.fail`) so the citation can
+still be taken by hand. The copied string is unchanged: `[-](#guid)`,
+byte-identical, Shift still unread.
+
+`tests/test_views.py` gains one structural property — no promise on the page is
+given a success arm alone, and `copyRef` cannot leave without reaching the
+toast. Structural because the defect is a *missing* branch: there is nothing to
+observe until some clipboard refuses, and the suite has no browser to refuse
+in. Both sabotages were run.
+
 ## v0.3.0 — 2026-09-18 — the talks-about layer
 
 **The first semantic layer, and the first thing in this project that calls a

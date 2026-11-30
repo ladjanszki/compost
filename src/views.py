@@ -538,6 +538,9 @@ a { color: var(--mark); }
   font: 13px monospace; opacity: 0; transition: opacity .15s;
   pointer-events: none; max-width: 90vw; overflow: hidden; }
 #toast.show { opacity: 1; }
+/* A clipboard that refused still has to hand over the handle, so the failure
+   pill is selectable and holds long enough to select by hand. */
+#toast.fail { pointer-events: auto; user-select: all; -webkit-user-select: all; }
 """
 
 JS = """
@@ -592,20 +595,68 @@ document.addEventListener('keydown', function (e) {
 document.addEventListener('keyup', function (e) {
   if (e.key === 'Shift') { shiftDown = false; paint(); }
 });
+// The toast is the only thing on the page that reports a copy, so every
+// outcome has to reach it. `fail` makes the pill selectable and holds it
+// longer — see #toast.fail in CSS.
+function showToast(text, fail) {
+  var t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.toggle('fail', !!fail);
+  t.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(function () { t.classList.remove('show'); },
+                          fail ? 8000 : 1800);
+}
+// The pre-Clipboard-API path, for an embedder that will not give the modern
+// one. Measured working inside Obsidian's Web Viewer — where the async API
+// works too, so this is for the embedder that is not that one.
+function copyLegacy(text) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (err) {
+    return false;
+  }
+}
+// Four ways a copy can go — resolved, rejected, API absent, API throwing —
+// and all four end at `done`, which always shows the toast. What this
+// replaces was a bare `.then(...)` with no rejection arm, so a refused
+// clipboard was a click that did visibly nothing: indistinguishable from a
+// page whose script never ran, which is how it got reported. No early return
+// in here, on purpose — an early return is how the silence came back.
+function copyRef(ref) {
+  function done(ok) {
+    showToast(ok ? ref : ref + '   ⚠ not copied — select this', !ok);
+  }
+  var p = null;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      p = navigator.clipboard.writeText(ref);
+    }
+  } catch (err) {
+    p = null;
+  }
+  if (p && p.then) {
+    p.then(function () { done(true); }, function () { done(copyLegacy(ref)); });
+  } else {
+    done(copyLegacy(ref));
+  }
+}
 // No geometry test, no width gate: click anywhere in the block. Shift is not
 // read here at all — the clipboard gets '[-](#guid)' whether or not it is
 // down, byte-identical, and it never contains '+'.
 document.addEventListener('click', function (e) {
   var el = e.target.closest('.block');
   if (!el) return;
-  var ref = '[-](#' + el.id + ')';
-  navigator.clipboard.writeText(ref).then(function () {
-    var t = document.getElementById('toast');
-    t.textContent = ref;
-    t.classList.add('show');
-    clearTimeout(window._tt);
-    window._tt = setTimeout(function () { t.classList.remove('show'); }, 1800);
-  });
+  copyRef('[-](#' + el.id + ')');
 });
 """
 

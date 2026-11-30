@@ -29,6 +29,40 @@ SAMPLE = (T.markdown("edge-cases")
 HANDLE = re.compile(r"\{#[0-9a-f]{8}\}")
 
 
+def code_only(src: str) -> str:
+    """`src` with its `//` comments blanked out.
+
+    The properties below are about what the page executes, and a comment that
+    quotes code is not executed. Line comments only, and this is sound for
+    `views.JS` because no string literal in it contains `//` — a future one
+    that does would need a real tokeniser here.
+    """
+    return re.sub(r"//[^\n]*", "", src)
+
+
+def then_arms(src: str) -> list[int]:
+    """The top-level argument count of every `.then(` call in `src`.
+
+    Counted by paren depth rather than by splitting on commas, because both
+    arms of a two-armed `.then` are function literals full of commas of their
+    own. A one is a promise with no rejection arm.
+    """
+    out = []
+    for m in re.finditer(r"\.then\(", src):
+        depth, arms = 0, 1
+        for ch in src[m.end() - 1:]:
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+                if depth == 0:
+                    break
+            elif ch == "," and depth == 1:
+                arms += 1
+        out.append(arms)
+    return out
+
+
 def main():
     results = []
 
@@ -229,6 +263,37 @@ def main():
                 "the click handler builds '[-](#guid)' without reading Shift"
         case("the copied string is byte-identical with and without Shift, "
              "and has no +", shift_does_not_reach_the_clipboard)
+
+        def no_clipboard_outcome_is_silent():
+            # Found by the human in Obsidian's Web Viewer, where it turned out
+            # not to be the cause — but the defect it exposed is real: the
+            # click handler was `writeText(ref).then(toast)`, one arm, so a
+            # browser that refuses the clipboard produced a click that did
+            # visibly nothing. That is indistinguishable from a page whose
+            # script never ran, which is exactly how it was first reported, and
+            # it loses the handle rather than merely failing to copy it.
+            #
+            # Asserted on the source because the failure is a *missing*
+            # branch: there is nothing to observe until some clipboard
+            # refuses, and this suite has no browser to refuse in. Two
+            # properties — no promise on the page is given a success arm
+            # alone, and `copyRef` cannot leave without reaching the toast.
+            # Sabotage: drop the second argument to `p.then(...)`, or add an
+            # early `return` to copyRef, and this fires.
+            code = code_only(V.JS)
+            arms = then_arms(code)
+            m = re.search(r"function copyRef\(ref\) \{.*?\n\}", code, re.S)
+            body = m.group(0) if m else ""
+            return (bool(arms) and all(a == 2 for a in arms)
+                    and bool(body)
+                    and code.count("writeText(") == 1
+                    and "writeText(" in body
+                    and "return" not in body
+                    and "showToast(" in body), \
+                (f"every .then has both arms (found {arms}), and copyRef "
+                 f"reaches the toast with no early return")
+        case("no clipboard outcome leaves the click silent",
+             no_clipboard_outcome_is_silent)
 
         def hl_and_hl_sub_share_one_background():
             # One highlight, one meaning. A single declaration for both
