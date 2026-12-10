@@ -3,7 +3,76 @@
 This file overarches versions. Entries below the `v0` marker describe the
 LadybugDB-centric architecture that `v0` closes out.
 
-## Unreleased
+## v0.3.1-rc — the cost estimate, and a lost handle
+
+**v0.3.0's cost estimate was wrong in both factors, and neither was going to
+announce itself.** A cost estimate is a token count times a price. The count
+was `len(text) / 4`; the price was a table typed out by hand. Both were
+measured on 2026-09-22 and both were replaced.
+
+**The price is fetched now, and guarantee 1 changed shape to allow it.**
+`deepseek/deepseek-chat` moved 0.26 → 0.32 within five days of the release —
+one entry of eight, 23% — and nothing in the tool could tell. That is exactly
+the failure a cost estimate exists to prevent: it does not error, it quietly
+answers wrong. v0.3.0 shipped the table because the spec said two incompatible
+things, and the implementing agent sided with the guarantee; the guarantee was
+the half that turned out to be wrong, so it was rewritten rather than the table
+maintained. It now reads: `--cost-calculation` **never sends a completion**,
+and **still answers when the network is gone**. Both halves are tested — one
+watches for a `chat/completions` URL and fails if one is ever requested, the
+other blocks the network outright and asserts the exact numbers still print
+with a clean exit. A weaker promise than "no network call at all" and a more
+useful one: the closed-port sabotage still exits 0, it just prints *why* there
+is no price.
+
+What makes it cheap is that the list is free and keyless — `GET
+/api/v1/models` returns 200 with no `Authorization` header at all, verified —
+so the fetch spends nothing, needs no credential and cannot be what makes a
+run fail. `llm.Connection` fetches at construction and multiplies at call
+time, and because it does not outlive the command that built it, "at
+construction" and "live" are the same thing: **no cache, no refresh to
+remember, no state on disk.** A runtime price cache was considered and
+rejected on the last of those — it would have been the first tool state living
+outside a base, in a project whose stated property is that there is no config
+file. `fetch` is injectable for the same reason `ask` is, so guarantee 2 is
+untouched: verified from outside by patching `socket.connect` and confirming
+the board stays green.
+
+**The token count was not merely imprecise — its error changed sign with the
+material**, which is why no divisor could fix it. Prose-only corpus documents
+run 3.64 chars/token, making `len/4` read **−9.0%**; mixed prose and code run
+4.20, making it **+5.0%**. Refitting the divisor to 3.64 made the second sample
+*worse*, at +15.4% — a clean demonstration of fitting to the last thing
+measured. Counting BPE **pre-tokens** instead — the split a GPT-family
+tokeniser performs before merging — and scaling once by 1.055:
+
+| estimator | aggregate | worst batch | spread |
+|---|---|---|---|
+| `len/4` | +4.7% | +6.7% | 8.9 pp |
+| pre-tokens ×1.055 | **−0.7%** | **−3.2%** | **3.5 pp** |
+
+The held-out check is the part that matters, and the factor was carried over
+unchanged: it says the constant *generalises* rather than fits. A scale factor
+on a **stable** estimator transfers; one on an unstable estimator only
+describes the last sample.
+
+**`dependencies = []` survived this on the merits, not by stubbornness.**
+`tiktoken` was measured and is not better for the purpose: it is an OpenAI BPE
+while the default model is Gemini, so it cannot be exact either, and it sits at
+a stable −5.4% with a 2.7 pp spread against the regex's 3.5. It would cost
+4.6 MB installed, plus a vocabulary it **downloads on first use** — and that
+download fails offline, verified against a proven-live `socket.connect` block,
+so a bare `pip install` would break guarantee 2 on any clean machine. Six lines
+of `re` get the same stability for none of that. Provider token endpoints were
+rejected for a different reason: Anthropic's `count_tokens` and Google's
+`countTokens` are both exact and free, but there is **no single endpoint that
+answers for every model**, so honouring them means one integration per provider
+family inside a seam whose whole point is to be one. That is why prices could be
+fetched and token counts cannot.
+
+Revisit when an exact count starts mattering, which it does not: a pass over
+the human's whole base is about $0.50, and ±4% of that is two cents.
+`TODO-price-table.md` holds the trigger and the options in order.
 
 **A refused clipboard no longer looks like a dead page.** Reported from
 Obsidian's built-in Web Viewer: the HTML renders, clicking a block does
@@ -31,6 +100,12 @@ given a success arm alone, and `copyRef` cannot leave without reaching the
 toast. Structural because the defect is a *missing* branch: there is nothing to
 observe until some clipboard refuses, and the suite has no browser to refuse
 in. Both sabotages were run.
+
+**Housekeeping, named because it is the first release anyone else could
+read.** `LICENSE` is in the repository now, and `HANDOFF.md` is gone — its
+retirement was decided before v0.3.0 and dropped by the history rewrite, so
+the file came back from the dead and had to be removed a second time. Nothing
+in `src/` references either.
 
 ## v0.3.0 — 2026-09-18 — the talks-about layer
 
