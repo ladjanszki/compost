@@ -1,0 +1,22 @@
+docs: the tokeniser measurement, and why prices could be fetched but counts cannot
+
+Records the asymmetry that took a while to see. "It is a network call" does
+not distinguish the two halves of a cost estimate, because the price fetch is
+a network call too. What distinguishes them is that GET /api/v1/models is one
+endpoint that answers for every model, while counting tokens exactly means one
+integration per provider family — inside a seam whose whole point is to be
+one. Anthropic and Google both publish exact, free counting endpoints; that is
+why they are still rejected.
+
+Also records tiktoken's real cost, since the question was whether shipping a
+vocabulary is a real dependency: 4.6 MB installed, plus 1.6 MB for
+cl100k_base or 3.4 MB for o200k_base, downloaded on first use and failing
+offline. It is a real dependency, and it buys nothing here — which is the more
+useful finding.
+
+TODO-price-table.md is now a trigger rather than a task: both halves of the
+estimate are fixed, and the note says to re-measure 1.055 before ever changing
+it, because thirteen batches across two material types shows the shape and
+does not pin a multiplier for all time.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>

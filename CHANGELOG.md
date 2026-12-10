@@ -3,7 +3,7 @@
 This file overarches versions. Entries below the `v0` marker describe the
 LadybugDB-centric architecture that `v0` closes out.
 
-## v0.3.1-rc — the cost estimate, and a lost handle
+## v0.3.1 — 2026-12-10 — the cost estimate, and a lost handle
 
 **v0.3.0's cost estimate was wrong in both factors, and neither was going to
 announce itself.** A cost estimate is a token count times a price. The count
