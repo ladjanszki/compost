@@ -1,0 +1,112 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram name="compost gate architecture" id="gate-arch">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="compost — write gate and read audit" style="text;html=1;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="520" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ontozone" value="ONTOLOGY INSTALL  —  an ordinary transaction through the same gate" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#9673a6;verticalAlign=top;fontStyle=1;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="1180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="onto" value="&lt;b&gt;Ontology sources&lt;/b&gt;&lt;br&gt;PROV-O · Dublin Core&lt;br&gt;filesystem · SKOS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="95" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="extract" value="&lt;b&gt;1 · extract vocabulary&lt;/b&gt;&lt;br&gt;classes / object props / datatype props&lt;br&gt;&lt;i&gt;mechanical — a script&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="270" y="95" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="shapes" value="&lt;b&gt;2 · author SHACL shapes&lt;/b&gt;&lt;br&gt;the only real design work&lt;br&gt;&lt;i&gt;stored as compost records&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="520" y="95" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="metaval" value="&lt;b&gt;3 · meta-validate&lt;/b&gt;&lt;br&gt;shacl-shacl&lt;br&gt;&lt;i&gt;W3C ships this&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="770" y="95" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="cache" value="&lt;b&gt;4 · shapes cache&lt;/b&gt;&lt;br&gt;parsed ONCE at install&lt;br&gt;&lt;i&gt;never re-parsed per write&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="970" y="95" width="180" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gatezone" value="THE GATE  —  runs BEFORE every write" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#6c8ebf;verticalAlign=top;fontStyle=1;fontSize=12;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="270" y="220" width="400" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="prod" value="&lt;b&gt;Producers&lt;/b&gt;&lt;br&gt;you · agents&lt;br&gt;compost digest&lt;br&gt;compost layer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="60" y="330" width="150" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" value="&lt;b&gt;1 · transaction&lt;/b&gt;&lt;br&gt;a &lt;u&gt;batch&lt;/u&gt; of records, not one line" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="295" y="255" width="350" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g2" value="&lt;b&gt;2 · vocabulary closure&lt;/b&gt;&lt;br&gt;every label ∈ installed set — &lt;i&gt;ours, not SHACL&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="295" y="325" width="350" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g3" value="&lt;b&gt;3 · assemble focus neighbourhood&lt;/b&gt;&lt;br&gt;read CURRENT state of every touched node" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="295" y="395" width="350" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g4" value="&lt;b&gt;4 · project → RDF&lt;/b&gt;&lt;br&gt;declared LPG↔RDF encoding; edge props → qualified forms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="295" y="465" width="350" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g5" value="&lt;b&gt;5 · pySHACL&lt;/b&gt;&lt;br&gt;SHACL &lt;u&gt;Core&lt;/u&gt; shapes only · all-or-nothing on the batch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="295" y="535" width="350" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="store" value="&lt;b&gt;JSONL&lt;/b&gt;&lt;br&gt;source of truth&lt;br&gt;append-only&lt;br&gt;&lt;br&gt;&lt;i&gt;every record cites the&lt;br&gt;ontology version that&lt;br&gt;admitted it&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="740" y="330" width="180" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="reject" value="&lt;b&gt;REJECT&lt;/b&gt;&lt;br&gt;whole batch refused&lt;br&gt;ValidationReport → records" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="740" y="215" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="index" value="&lt;b&gt;index&lt;/b&gt;&lt;br&gt;in-memory, rebuilt from JSONL&lt;br&gt;&lt;i&gt;serves step 3&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="90" y="490" width="160" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="auditzone" value="READ / AUDIT  —  detected, not prevented" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#d79b00;verticalAlign=top;fontStyle=1;fontSize=12;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="270" y="650" width="650" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="duck" value="&lt;b&gt;DuckDB (SQL)&lt;/b&gt;&lt;br&gt;aggregates · uniqueness&lt;br&gt;cross-base joins&lt;br&gt;cardinality over the whole store" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="295" y="690" width="280" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lady" value="&lt;b&gt;LadybugDB (Cypher)&lt;/b&gt;&lt;br&gt;reachability · acyclicity&lt;br&gt;path and neighbourhood queries&lt;br&gt;&lt;i&gt;JSONL → in-memory LPG&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="610" y="690" width="280" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="check" value="&lt;b&gt;compost check&lt;/b&gt;  —  global invariants: no derivation cycles, id uniqueness, referential sweep" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="295" y="795" width="595" height="35" as="geometry" />
+        </mxCell>
+
+        <mxCell id="views" value="&lt;b&gt;Views&lt;/b&gt; — generated from records, from nothing else&lt;br&gt;&lt;br&gt;views/default-html  (people)&lt;br&gt;views/default-djot  (agents)&lt;br&gt;views/default-md&lt;br&gt;&lt;b&gt;views/rdf&lt;/b&gt;  (export · interop · standard tooling)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="980" y="330" width="290" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="note1" value="&lt;b&gt;Tier boundary&lt;/b&gt; = the standard one.&lt;br&gt;&lt;br&gt;SHACL &lt;b&gt;Core&lt;/b&gt; → gate&lt;br&gt;SHACL-&lt;b&gt;SPARQL&lt;/b&gt; + graph queries → audit&lt;br&gt;&lt;br&gt;sh:sparql shapes are NEVER run at&lt;br&gt;the gate — Cypher does that job faster." style="shape=note;whiteSpace=wrap;html=1;fillColor=#ffffcc;strokeColor=#d6b656;size=16;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="980" y="530" width="290" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="note2" value="&lt;b&gt;The guarantee, stated precisely&lt;/b&gt;&lt;br&gt;&lt;br&gt;Every record in the base satisfied the&lt;br&gt;Core shapes of its ontology version at&lt;br&gt;the moment it was admitted.&lt;br&gt;&lt;br&gt;Later installs never retroactively&lt;br&gt;invalidate. Uninstall stops admitting;&lt;br&gt;history is untouched." style="shape=note;whiteSpace=wrap;html=1;fillColor=#ffffcc;strokeColor=#d6b656;size=16;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="980" y="690" width="290" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="note3" value="&lt;b&gt;Lean4 later&lt;/b&gt; verifies the &lt;i&gt;evaluator&lt;/i&gt;&lt;br&gt;(steps 2–5), not pySHACL and not&lt;br&gt;the shapes. Shapes stay data, so&lt;br&gt;install never means recompile." style="shape=note;whiteSpace=wrap;html=1;fillColor=#ffffcc;strokeColor=#d6b656;size=16;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="620" width="210" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="prod" target="g1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="g1" target="g2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="g2" target="g3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="g3" target="g4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="g4" target="g5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="accept" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82b366;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=1;" edge="1" parent="1" source="g5" target="store"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="reject" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#b85450;strokeWidth=2;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" edge="1" parent="1" source="g5" target="reject"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="index" target="g3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;exitX=0;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="store" target="index"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="store" target="lady"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="store" target="duck"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="store" target="views"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="onto" target="extract"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="extract" target="shapes"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="shapes" target="metaval"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e16" value="installed as a&#10;transaction" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9673a6;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="metaval" target="g1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="850" y="200" /><mxPoint x="470" y="200" /></Array></mxGeometry></mxCell>
+        <mxCell id="e17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#9673a6;exitX=0.5;exitY=1;entryX=1;entryY=0;" edge="1" parent="1" source="cache" target="g5"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1060" y="560" /></Array></mxGeometry></mxCell>
+        <mxCell id="e18" value="violations become records" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;exitX=0;exitY=0.5;entryX=0.25;entryY=1;" edge="1" parent="1" source="check" target="store"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="275" y="812" /><mxPoint x="275" y="600" /><mxPoint x="785" y="600" /></Array></mxGeometry></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
