@@ -268,13 +268,28 @@ def main():
             # base left behind would silently redirect every later call —
             # which is the exact class of failure an environment variable has
             # and a flag is supposed to avoid.
-            deep = tmp / "a" / "b" / "c"
-            before, _ = run("ls")
-            run(f"--base={st.root}", "ls")
-            after, _ = run("ls")
-            leaked = S._NAMED
-            return before == 0 and after == 0 and leaked is None, \
-                "the override is cleared on the next invocation"
+            # Run inside a base of its own, so "what does a plain `ls` see"
+            # has one answer. The first version of this case called `run("ls")`
+            # in whatever directory the suite started in — which has a base on
+            # the operator's machine and none in a clone, so it passed locally
+            # and failed in the clean-room gate. A test that reads the ambient
+            # base is testing the machine.
+            own = tmp / "leak"
+            own.mkdir(exist_ok=True)
+            here = Path.cwd()
+            os.chdir(own)
+            try:
+                assert run("init", "--nested")[0] == 0, "nested init refused"
+                b_code, before = run("ls")
+                _, named = run(f"--base={st.root}", "ls")
+                a_code, after = run("ls")
+            finally:
+                os.chdir(here)
+            return (b_code == 0 and a_code == 0
+                    and "0 files" in before and "0 files" in after
+                    and "0 files" not in named
+                    and S._NAMED is None), \
+                "the next command sees its own base again, and nothing is left set"
         case("a named base does not leak into the next command",
              named_base_does_not_leak)
 
