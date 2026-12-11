@@ -32,7 +32,7 @@ NUMBERS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
 
 # Aliases the dispatcher answers to that are not subcommands. Listed here rather
 # than discovered, because there is no way to tell a flag from a typo by probing.
-ALIASES = ["-h", "--help", "help", "-V", "--version"]
+ALIASES = ["-h", "--help", "help", "-V", "--version", "--base"]
 
 
 def usage_names():

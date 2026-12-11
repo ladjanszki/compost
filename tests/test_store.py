@@ -238,6 +238,94 @@ def main():
         case("enclosing() reports None rather than guessing",
              nothing_above_is_none)
 
+        def named_base_reaches_past_a_nearer_one():
+            # The case the flag exists for: a base inside a base, and a
+            # command run in the inner one that wants the outer. The walk
+            # cannot express this — it takes the nearest, by rule.
+            inner = tmp / "named" / "inner"
+            inner.mkdir(parents=True, exist_ok=True)
+            here = Path.cwd()
+            os.chdir(inner)
+            try:
+                assert run("init", "--nested")[0] == 0
+                near, near_out = run("ls")
+                far, far_out = run(f"--base={st.root}", "ls")
+            finally:
+                os.chdir(here)
+            # Asserted as "empty here, not empty there" rather than on a
+            # count: earlier cases in this suite add graph files to the outer
+            # base, so any fixed number makes this case order-dependent.
+            return (near == 0 and far == 0
+                    and "0 files" in near_out
+                    and "0 files" not in far_out), \
+                "the walk found an empty base; --base found the full one"
+        case("--base names a base the walk would not reach",
+             named_base_reaches_past_a_nearer_one)
+
+        def named_base_does_not_leak():
+            # The property that makes a module-level override safe. `cli.main`
+            # runs hundreds of times per process in this suite, so a named
+            # base left behind would silently redirect every later call —
+            # which is the exact class of failure an environment variable has
+            # and a flag is supposed to avoid.
+            deep = tmp / "a" / "b" / "c"
+            before, _ = run("ls")
+            run(f"--base={st.root}", "ls")
+            after, _ = run("ls")
+            leaked = S._NAMED
+            return before == 0 and after == 0 and leaked is None, \
+                "the override is cleared on the next invocation"
+        case("a named base does not leak into the next command",
+             named_base_does_not_leak)
+
+        def named_base_is_checked_and_explicit():
+            missing = tmp / "not-a-base"
+            missing.mkdir(exist_ok=True)
+            c1, o1 = run(f"--base={missing}", "ls")
+            c2, o2 = run("--base", str(st.root), "ls")
+            return (c1 == 1 and str(missing) in o1
+                    and c2 == 2 and "--base=DIR" in o2), \
+                "a non-base names the path; a bare --base names the form"
+        case("--base refuses a non-base, and refuses being detached",
+             named_base_is_checked_and_explicit)
+
+        def named_base_is_refused_by_init():
+            # Two directories named in one command. Refusing beats picking.
+            target = tmp / "would-be"
+            code, out = run(f"--base={st.root}", "init", str(target))
+            return (code == 2 and not (target / S.MARKER).exists()
+                    and "--base cannot be given to init" in out), \
+                "exits 2 and creates nothing"
+        case("init refuses --base rather than choosing a directory",
+             named_base_is_refused_by_init)
+
+        def named_base_cannot_eat_a_filename():
+            # `--base=DIR` is the only accepted form precisely so that the
+            # one subcommand taking a glob of filenames cannot lose one.
+            d = tmp / "glob"
+            d.mkdir(exist_ok=True)
+            (d / ".keep").write_text("")
+            one, two = d / "one.md", d / "two.md"
+            one.write_text("First.\n")
+            two.write_text("Second.\n")
+            base = tmp / "globbase"
+            base.mkdir(exist_ok=True)
+            here = Path.cwd()
+            os.chdir(base)
+            try:
+                assert run("init", "--nested")[0] == 0, "nested init refused"
+                code, out = run(f"--base={base}", "digest", "--as=notes",
+                                "--mutability=immutable", str(one), str(two))
+                recs, _ = S.Store(base).load()
+            finally:
+                os.chdir(here)
+            roots = [r for r in recs if r["record"] == "node"
+                     and r["type"] == "document"]
+            return code == 0 and len(roots) == 2, \
+                f"both files survived the flag: {len(roots)} documents"
+        case("--base=DIR cannot consume a filename",
+             named_base_cannot_eat_a_filename)
+
         def nesting_is_refused_by_default():
             # The failure this refuses is silent, which is why it is a
             # refusal and not a warning: `find` takes the *nearest* base

@@ -286,7 +286,41 @@ inside a **runtime error message** that tells a user to go read it. So "move
 the planning material out" is nearly empty until those pins are cut, which is
 the finding rather than the failure.
 
-Board: 26 suites, `test_store` 12 → 15, `test_digest` 17 → 20, `test_aota`
+**`compost --base=DIR` names a base instead of walking up to one.** The walk
+takes the *nearest* base, so with one in `$HOME` and another inside a project,
+a command run in the project could not reach the outer one at all. That is
+correct for a project's own records and wrong the moment the wider base is
+wanted from the same directory — and it became a real limit rather than a
+theoretical one once a repository was going to carry its own base.
+
+**A flag, and deliberately not an environment variable.** The man page
+promises under `init` that "there is no environment variable and no config
+file, so a base cannot be half-configured", and an exported variable is
+exactly that state: it outlives the command that wanted it and applies
+invisibly to every later one. A flag is explicit at each invocation, so the
+promise survives intact, and persisting it is a shell alias — visible, and
+belonging to the person who wrote it: `alias gc='compost --base=$HOME'`.
+
+**The value must be attached.** `--base DIR` would consume the following
+argument, and `digest` takes a glob of filenames, so it could quietly eat a
+file; `--base=DIR` cannot, and it joins `--as=`, `--mutability=` and
+`--updates=`, the other flags that share a command line with filenames. A bare
+`--base` is refused and names the form it wants.
+
+Nine `Store.find()` call sites are **unchanged**: a module-level override in
+`store.py`, set once per `cli.main` call. Set *every* call rather than only
+when the flag is present, because this module is imported once per process
+while the suites call `cli.main` hundreds of times — a named base left behind
+would redirect every later one, which is the environment variable's failure
+mode arriving by the back door. `tests/test_store.py` asserts exactly that it
+does not leak, alongside: it reaches a base the walk cannot, it refuses a
+directory with no `.compost/` and names the path, it refuses being detached,
+it is refused by `init` (two directories in one command has no safe reading),
+and it cannot consume a filename. `--base` also joins the man page's enforced
+alias list, so the flag cannot go undocumented — sabotaged by removing it from
+the page.
+
+Board: 26 suites, `test_store` 12 → 20, `test_digest` 17 → 20, `test_aota`
 18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 11 — two overlapping checks
 became one, and the fence and cited-section properties are the tenth and
 eleventh.

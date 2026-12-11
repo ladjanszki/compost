@@ -8,6 +8,7 @@ views from it
 ## SYNOPSIS
 
 ```
+compost [--base=DIR] <command> [args]
 compost init [DIR] [--nested]
 compost digest --as=ROUTE (--mutability=VALUE | --updates=GUID) FILE...
 compost ls
@@ -58,6 +59,39 @@ target is a handle:
 The link text carries nothing a machine reads. A handle is the whole guid: a
 prefix of one does not match the citation syntax and is an ordinary link.
 
+## OPTIONS
+
+### `--base=DIR`
+
+Use the base in DIR instead of walking up from the current directory. Accepted
+by every subcommand except `init`, and in any position.
+
+**It exists because the walk takes the *nearest* base.** With a base in `$HOME`
+and another inside a project, a command run in the project cannot reach the
+outer one at all — that is correct for a project's own records and wrong the
+moment the wider base is wanted from the same directory.
+
+**A flag, and deliberately not an environment variable.** `init` above promises
+that a base cannot be half-configured, and an exported variable is exactly
+that state: it outlives the command that wanted it and applies invisibly to
+every later one. A flag is explicit at each invocation. Persisting it is a
+shell alias, where it is visible and belongs to the person who wrote it:
+
+```sh
+alias gc='compost --base=$HOME'     # the global base, from anywhere
+compost ls                           # whatever base is nearest
+```
+
+**The value must be attached — `--base=DIR`, never `--base DIR`.** The detached
+form would consume the following argument, and `digest` takes a glob of
+filenames, so `--base notes.md other.md` would quietly eat a file. The `=`
+form cannot, which also puts it in the same family as `--as=`, `--mutability=`
+and `--updates=`. A bare `--base` is refused and says so.
+
+Refused with `init`, which already names its own directory: two directories in
+one command has no safe reading, so it exits 2 rather than picking. A DIR with
+no `.compost/` in it is refused too, naming the path.
+
 ## SUBCOMMANDS
 
 ### init [DIR] [--nested]
@@ -66,8 +100,10 @@ Create `.compost/` in DIR, or in the current directory if DIR is omitted.
 Makes `graph/`, `storage/` and `views/`. Safe to run on an existing base.
 
 `.compost/` is also the marker: every other command finds the base by walking
-up from the current directory until it appears. There is no environment
-variable and no config file, so a base cannot be half-configured.
+up from the current directory until it appears, or takes the one `--base=DIR`
+names. There is no environment variable and no config file, so a base cannot
+be half-configured — see `--base` below for why that is a flag and not a
+variable.
 
 **Refused when a base already exists in a parent directory**, with exit 2 and
 nothing written. Because the walk takes the *nearest* base, a second one

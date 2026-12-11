@@ -58,6 +58,27 @@ class NotABase(Exception):
     pass
 
 
+# A base named on the command line, or None for "walk up from the cwd".
+#
+# **Set from argv and never from the environment.** `docs/man-compost.md`
+# promises, under `init`, that "there is no environment variable and no config
+# file, so a base cannot be half-configured" — and an exported variable is
+# exactly that half-configured state: it persists past the command that wanted
+# it, into every later one, invisibly. A flag is explicit at each invocation,
+# so the promise survives and a shell alias is where the persistence belongs.
+#
+# Reset on every `cli.main` call rather than left sticky, because this module
+# is imported once per process and the suites call `cli.main` hundreds of
+# times: one test naming a base must not point the next one somewhere else.
+_NAMED: Path | None = None
+
+
+def name_base(path) -> None:
+    """Point later `Store.find()` calls at `path`, or clear it with None."""
+    global _NAMED
+    _NAMED = Path(path).expanduser() if path is not None else None
+
+
 def imported_from(src: Path) -> str:
     """Where `src` was when it was imported, absolute and canonical.
 
@@ -98,6 +119,14 @@ class Store:
     # -- locating ----------------------------------------------------------
     @classmethod
     def find(cls, start: Path | None = None) -> "Store":
+        # A named base wins over the walk, and over an explicit `start`: it
+        # was asked for on the command line of this very process, which is a
+        # stronger statement of intent than any default a caller passed.
+        if _NAMED is not None:
+            root = _NAMED.resolve()
+            if not (root / MARKER).is_dir():
+                raise NotABase(f"--base={_NAMED}: no {MARKER}/ there")
+            return cls(root)
         here = Path(start or Path.cwd()).resolve()
         for d in [here, *here.parents]:
             if (d / MARKER).is_dir():

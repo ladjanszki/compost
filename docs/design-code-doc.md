@@ -463,10 +463,11 @@ problems, none fatal:
 - **Base shadowing.** `Store.find` takes the *nearest* base walking up, so
   inside the repository everything resolves against the repository's base —
   correct for code citations, wrong the moment the global base is wanted from
-  the same directory. **`--base` is the answer, and it is a separate, smaller
-  task** — not part of this design, and already specified: a flag parsed
-  once in `cli.py`, a module-level override in `store.py`, and all nine
-  existing `Store.find()` call sites unchanged. An environment variable is **refused**: `docs/man-compost.md`
+  the same directory. **`--base=DIR` is the answer and it shipped on
+  2026-12-11**, separately from this design: a flag parsed once in `cli.py`,
+  a module-level override in `store.py`, and all nine existing
+  `Store.find()` call sites unchanged. So this problem is solved before the
+  design that needed it. An environment variable is **refused**: `docs/man-compost.md`
   promises *"There is no environment variable and no config file, so a base
   cannot be half-configured"*, and an exported variable is exactly that
   half-configured state. A flag is explicit per invocation and keeps the

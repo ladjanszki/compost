@@ -49,6 +49,13 @@ compost init [--nested]  # makes .compost/ here; every other command walks up
                          # to it. Refused when a base already exists in a
                          # parent — the nearest base wins, so a second one
                          # shadows it silently. --nested if you mean it.
+compost --base=DIR CMD   # use the base in DIR instead of walking up. Every
+                         # subcommand but init. The value must be attached:
+                         # `--base DIR` would eat a filename from `digest`.
+                         # A flag and not an env var on purpose — see the man
+                         # page's OPTIONS. `alias gc='compost --base=$HOME'`
+                         # is how the human reaches a global base from inside
+                         # a project that has its own.
 compost digest --as=R --mutability=M FILE...
                                 # R is one of notes, claude-code-transcript,
                                 # pandoc-ast. Required; never inferred.
