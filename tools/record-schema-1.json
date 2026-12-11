@@ -490,6 +490,9 @@
             "original_name": {},
             "route": {},
             "stored_as": {},
+            "imported_from": {
+              "description": "v0.3.2: the absolute, symlink-resolved path this blob's bytes were read from, at the moment they were read. Audit metadata paired with `imported_at` — where from, as that one is when — and never a locator: `stored_as` is the only path in a blob guaranteed to resolve. Optional, not required, because every base built before v0.3.2 has blobs without it and those records are still valid; `tests/test_digest.py` is what guarantees a new ingest always carries one. Absent on a delegated fragment, which has no path at all (see `original_name`, null for the same reason)."
+            },
             "selector_conforms_to": {
               "description": "v0.2.14: present on a delegated fragment only. Names the selector convention `selector_value` is written in — always `RFC 6901` (JSON Pointer) as of this release. Absent, along with `selector_value`, on an ordinary file blob, which is addressed by its whole `stored_as` name instead."
             },

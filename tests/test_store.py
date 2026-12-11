@@ -5,7 +5,10 @@ test_store.py — the loader's promises, each one sabotage-verified.
 Every case here is a rule from store.py's docstring. A rule nobody has tried
 to break is a comment, not a guarantee.
 """
+import contextlib
+import io
 import json
+import os
 import random
 import shutil
 import sys
@@ -14,6 +17,7 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+from src import cli              # noqa: E402
 from src import markdown as MD     # noqa: E402
 from src import records as R      # noqa: E402
 from tests import tier as T  # noqa: E402
@@ -21,6 +25,14 @@ from src import store as S        # noqa: E402
 
 HERE = Path(__file__).parent
 FIXTURES = T.markdown("edge-cases")[:8]
+
+
+def run(*args):
+    """The CLI, in the current directory. Returns (exit code, output)."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        code = cli.main(["compost", *args])
+    return code, out.getvalue()
 
 
 def build(tmp: Path) -> S.Store:
@@ -200,6 +212,57 @@ def main():
             return found.root == st.root, f"found {MARK} from three levels down"
         MARK = S.MARKER
         case("the base is found by walking up", find_from_below)
+
+        def enclosing_skips_itself():
+            # `find` walks up from `start` inclusive; `enclosing` skips
+            # `start`. The distinction is the whole reason it exists: a
+            # `.compost/` already in the target directory is a re-init,
+            # which is idempotent and nothing to refuse over, while one a
+            # level up is the thing worth refusing over.
+            at_self = S.Store.enclosing(st.root)
+            below = S.Store.enclosing(tmp / "a" / "b")
+            return (at_self is None and below is not None
+                    and below.root == st.root), \
+                "a base in the target itself is not 'above' it"
+        case("enclosing() looks only at strict parents",
+             enclosing_skips_itself)
+
+        def nothing_above_is_none():
+            # The answer that lets `init` succeed. Asserted because
+            # `enclosing` swallows `NotABase` to produce it, and a helper
+            # that turns an exception into a value has to be shown returning
+            # the value and not, say, the last thing it looked at.
+            with tempfile.TemporaryDirectory() as lone:
+                outside = S.Store.enclosing(Path(lone) / "x")
+            return outside is None, "no base above, no base reported"
+        case("enclosing() reports None rather than guessing",
+             nothing_above_is_none)
+
+        def nesting_is_refused_by_default():
+            # The failure this refuses is silent, which is why it is a
+            # refusal and not a warning: `find` takes the *nearest* base
+            # walking up, so a second base shadows the outer one from there
+            # down, and nothing in either base records which one a command
+            # consulted. The evidence of the mistake is absent rather than
+            # wrong — a citation into the outer base simply resolves to
+            # nothing, months later.
+            inner = tmp / "a" / "b" / "c" / "shadow"
+            inner.mkdir(parents=True, exist_ok=True)
+            here = Path.cwd()
+            os.chdir(inner)
+            try:
+                refused, out1 = run("init")
+                made_anyway = (inner / S.MARKER).exists()
+                allowed, out2 = run("init", "--nested")
+            finally:
+                os.chdir(here)
+            return (refused == 2 and not made_anyway
+                    and "shadow" in out1 and allowed == 0
+                    and (inner / S.MARKER).is_dir()
+                    and "nested" in out2), \
+                "exits 2 and writes nothing; --nested does it and says so"
+        case("init refuses to shadow an existing base",
+             nesting_is_refused_by_default)
 
     for ok, name, detail in results:
         print(f"  {'pass' if ok else 'FAIL'}  {name:<48} {detail}")

@@ -865,7 +865,7 @@ render produces, and that running the build again changes nothing.
 | `TableHead` | `attr` | — | — |
 | `abstention` | — | — | — |
 | `alias` | `scheme`, `value` | `generated_by`, `pandoc` | — |
-| `blob` | `bytes_sha256`, `imported_at`, `original_name`, `route`, `stored_as` | `selector_conforms_to`, `selector_value` | yes |
+| `blob` | `bytes_sha256`, `imported_at`, `original_name`, `route`, `stored_as` | `imported_from`, `selector_conforms_to`, `selector_value` | yes |
 | `concept_run` | `batch_size`, `model`, `prompt_version` | — | — |
 | `contentblock` | `block`, `block_type` | — | — |
 | `display_name` | `value` | — | — |
@@ -901,7 +901,7 @@ render produces, and that running the build again changes nothing.
 | `session` | `next` | — |
 | `session` | `touches` | — |
 
-**67 distinct params.** Which node types each appears on. The third column is a leftover: it was to be filled in by hand, one row at a time, deciding which params counted as content. `v0.2.13` removed that question rather than answering it — the mapping is the whitelist — so nothing reads this column. It is still rendered because the table is generated and an empty column is cheaper than a special case.
+**68 distinct params.** Which node types each appears on. The third column is a leftover: it was to be filled in by hand, one row at a time, deciding which params counted as content. `v0.2.13` removed that question rather than answering it — the mapping is the whitelist — so nothing reads this column. It is still rendered because the table is generated and an empty column is cheaper than a special case.
 
 | param | appears on | content? (unused) |
 |---|---|---|
@@ -925,6 +925,7 @@ render produces, and that running the build again changes nothing.
 | `format` | `RawBlock` |  |
 | `generated_by` | `alias` |  |
 | `imported_at` | `blob` |  |
+| `imported_from` | `blob` |  |
 | `input` | `toolcall` |  |
 | `intermediate_rows` | `TableBody` |  |
 | `is_error` | `document`, `tooloutput` |  |

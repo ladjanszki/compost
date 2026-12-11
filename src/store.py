@@ -58,6 +58,39 @@ class NotABase(Exception):
     pass
 
 
+def imported_from(src: Path) -> str:
+    """Where `src` was when it was imported, absolute and canonical.
+
+    **This is audit metadata, not an address.** It pairs with `imported_at`:
+    that one is *when* a blob came in, this one is *where from*, and neither
+    is a claim that the fact is still true. The file may have moved, been
+    deleted, or been replaced by something else entirely; `stored_as` is the
+    only locator in a `blob` that is guaranteed to resolve, and
+    `records.blob_of`'s docstring says so at length.
+
+    It exists because `original_name` is a basename, and a basename cannot
+    tell two `README.md` files apart. That was tolerable while a base was a
+    project-local `.compost/` holding one project's documents — the directory
+    *was* the context. A base used centrally has no such context, so the
+    distinction has to be in the record or it is nowhere.
+
+    `resolve()`, so two routes to one file agree: a symlinked directory, a
+    relative argument and `../` noise all land on the same string, and the
+    same file digested twice from two different working directories is
+    visibly the same file rather than apparently two. The cost is that a
+    deliberate symlink is resolved past — if the path a human typed ever
+    matters more than the file it reached, that is a second field and not a
+    change to this one.
+
+    Absolute, which means a base records the home directory of the machine
+    that built it. For a personal central base that is the point. It is also
+    the reason this is not minted for a delegated fragment: a fragment has no
+    path at all (`original_name` is null for the same reason), and inventing
+    its parent's would be a locator that resolves to the wrong bytes.
+    """
+    return str(Path(src).resolve())
+
+
 class Store:
     def __init__(self, root: Path):
         self.root = Path(root).resolve()
@@ -70,6 +103,25 @@ class Store:
             if (d / MARKER).is_dir():
                 return cls(d)
         raise NotABase(f"no {MARKER}/ in {here} or any parent")
+
+    @classmethod
+    def enclosing(cls, start: Path) -> "Store | None":
+        """The nearest base in a **strict parent** of `start`, or None.
+
+        `find` walks up from `start` inclusive, which is the right answer for
+        every command that operates on a base. This one skips `start` itself,
+        because the only caller is `init` and a `.compost/` already sitting in
+        the target directory is a re-init — idempotent, and nothing to warn
+        about. A base one level up is the thing worth refusing over.
+
+        Built on `find` rather than repeating the walk: a second
+        implementation of "which base is this" is exactly the kind of thing
+        that drifts, and then two commands disagree about where the base is.
+        """
+        try:
+            return cls.find(Path(start).resolve().parent)
+        except NotABase:
+            return None
 
     @classmethod
     def init(cls, root: Path) -> "Store":
@@ -440,6 +492,7 @@ def _digest(s: Store, route: str, args: list[str], prog: str,
         stored = guid + src.suffix
         b.node("blob", {
             "original_name": src.name,
+            "imported_from": imported_from(src),
             "stored_as": stored,
             "bytes_sha256": sha,
             "imported_at": R._now(),
@@ -705,6 +758,7 @@ def _digest_update(s: Store, route: str, args: list[str], updates: str) -> int:
     bb = R.Builder()
     bb.node("blob", {
         "original_name": src.name,
+        "imported_from": imported_from(src),
         "stored_as": stored,
         "bytes_sha256": sha,
         "imported_at": R._now(),
@@ -789,6 +843,7 @@ def _digest_revision(s: Store, route: str, args: list[str], updates: str) -> int
     b = R.Builder()
     b.node("blob", {
         "original_name": src.name,
+        "imported_from": imported_from(src),
         "stored_as": stored,
         "bytes_sha256": sha,
         "imported_at": R._now(),
@@ -823,8 +878,8 @@ def main(argv):
     # directly. Taken from argv rather than hard-coded, so the usage a reader
     # sees is always a command they can actually type.
     prog = Path(argv[0]).name
-    usage = (f"usage: {prog} init [dir] | digest --as=<route> <file>... | ls"
-             f" | check | lookup <handle>")
+    usage = (f"usage: {prog} init [dir] [--nested] | digest --as=<route> "
+             f"<file>... | ls | check | lookup <handle>")
     if len(argv) < 2:
         print(__doc__.strip().splitlines()[0])
         print(usage)
@@ -832,8 +887,34 @@ def main(argv):
     cmd = argv[1]
 
     if cmd == "init":
-        s = Store.init(Path(argv[2]) if len(argv) > 2 else Path.cwd())
+        args = argv[2:]
+        nested = "--nested" in args
+        rest = [a for a in args if a != "--nested"]
+        if len(rest) > 1 or any(a.startswith("-") for a in rest):
+            print(f"usage: {prog} init [dir] [--nested]")
+            return 2
+        target = Path(rest[0]) if rest else Path.cwd()
+        # A base above the target is almost always a mistake, and it is a
+        # *silent* one: `find` takes the nearest base walking up, so the new
+        # one shadows the outer one from here down, and the first thing anyone
+        # notices is that a citation into the outer base resolves to nothing.
+        # Nothing in the records says which base a lookup consulted, so the
+        # evidence of the mistake is absent rather than wrong — which is why
+        # this refuses instead of warning.
+        outer = Store.enclosing(target)
+        if outer is not None and not nested:
+            print(f"  there is already a base at {outer.base}, and a base "
+                  f"here would shadow it")
+            print(f"  for everything under {Path(target).resolve()}: "
+                  f"`find` takes the nearest one walking up")
+            print("  pass --nested if that is what you want, or run this "
+                  "somewhere outside that base")
+            return 2
+        s = Store.init(target)
         print(f"initialised {s.base}")
+        if outer is not None:
+            print(f"  nested inside the base at {outer.base}, as --nested "
+                  f"asked; it is shadowed from here down")
         return 0
 
     if cmd not in ("digest", "ls", "check", "lookup"):

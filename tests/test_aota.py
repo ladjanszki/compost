@@ -309,7 +309,13 @@ def main():
                 d2 = tmp / "b2"
                 d2.mkdir()
                 os.chdir(d2)
-                run("init")
+                # `--nested`, because `tmp` is already a base: this wants a
+                # second, isolated one so the node counts below are this
+                # fixture's alone. The exit code is checked because it used
+                # not to be — `init` refusing here is the one thing that
+                # would silently pour these records into `tmp`'s base and
+                # inflate every denominator in this case.
+                assert run("init", "--nested")[0] == 0, "nested init refused"
                 sf = d2 / "s.jsonl"
                 sf.write_text(old_text)
                 run("digest", "--as=claude-code-transcript",
@@ -458,7 +464,7 @@ def main():
                 d3 = tmp / "b3"
                 d3.mkdir()
                 os.chdir(d3)
-                run("init")
+                assert run("init", "--nested")[0] == 0, "nested init refused"
                 sf3 = d3 / "s.jsonl"
                 sf3.write_text(old_text)
                 run("digest", "--as=claude-code-transcript",
@@ -491,6 +497,38 @@ def main():
                 os.chdir(tmp)
 
             # -- guarantee 11 ------------------------------------------------
+            # `imported_from` is minted at three sites, not one: the first
+            # digest, an append (`--updates` on an append-only root) and a
+            # revision (`--updates` on a mutable root). This suite is the
+            # only one that exercises more than the first, so it is the only
+            # place a property over them means anything — a check on the
+            # first digest alone passes while the other two silently write
+            # blobs with no path, which is the per-site drift the shared
+            # `store.imported_from` helper exists to prevent and this case
+            # exists to notice.
+            #
+            # Every base under `tmp`, found rather than named: the append
+            # happens in a nested base that only exists when the corpus is
+            # there (the `skip` above), so naming `d2` would make this case
+            # a NameError on a bare clone. Sweeping covers whichever sites
+            # actually ran — digest and revision always, append with the
+            # corpus — and says which in its own detail line.
+            bases = [S.Store(m.parent) for m in sorted(tmp.rglob(S.MARKER))
+                     if m.is_dir()]
+            file_blobs = []
+            for b in bases:
+                recs_b, _ = b.load()
+                file_blobs += [r for r in recs_b if r["record"] == "node"
+                               and r["type"] == "blob"
+                               and R._p(r, "original_name") is not None]
+            pathless = [b["guid"] for b in file_blobs
+                        if not R._p(b, "imported_from")]
+            case("every file blob carries a path, through digest, append "
+                "and revision alike",
+                bool(file_blobs) and not pathless,
+                f"{len(file_blobs)} file blobs across {len(bases)} base(s), "
+                f"{len(pathless)} without a path")
+
             code, out = run("check")
             case("the base built across every case above passes check "
                  "with 0 problems", code == 0, out.strip().splitlines()[-1]

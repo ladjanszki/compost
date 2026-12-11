@@ -336,7 +336,14 @@ def main():
                 here2 = Path.cwd()
                 os.chdir(other)
                 try:
-                    run("init")
+                    # `--nested`: `tmp` is already a base, and this case
+                    # needs an isolated one to count roots in. Checked,
+                    # because a refused init here would leave the digest
+                    # below writing into `tmp`'s base — which already has
+                    # sessions, so `len(roots) == 1` would fail for a reason
+                    # that has nothing to do with `--no-follow`.
+                    assert run("init", "--nested")[0] == 0, \
+                        "nested init refused"
                     code, out = run("digest", "--as=claude-code-transcript",
                                     "--mutability=append-only", "--no-follow",
                                     str(SIDECHAIN))
@@ -363,6 +370,83 @@ def main():
                     "a named file that is absent is reported and skipped"
             case("a referenced file that is gone is reported, not fatal",
                  a_missing_referral_is_not_fatal)
+
+            def same_basename_distinguishable():
+                # The whole reason `imported_from` exists, stated as the case
+                # that defeated the old record: two files named README.md in
+                # two directories. `original_name` is a basename and cannot
+                # tell them apart, so before v0.3.2 the graph held two blobs
+                # that were indistinguishable in everything but their bytes —
+                # and two README files with the *same* bytes would have been
+                # indistinguishable outright. That was survivable while a base
+                # was one project's `.compost/`, because the directory was the
+                # context; a central base has no such context.
+                for sub, body in (("one", "# One\n\nthe first readme\n"),
+                                  ("two", "# Two\n\nthe second readme\n")):
+                    dd = tmp / "same" / sub
+                    dd.mkdir(parents=True, exist_ok=True)
+                    (dd / "README.md").write_text(body)
+                paths = sorted((tmp / "same").glob("*/README.md"))
+                code, _ = run("digest", "--as=notes",
+                              "--mutability=immutable",
+                              *[str(p) for p in paths])
+                recs, _ = st.load()
+                blobs = [r for r in recs if r["record"] == "node"
+                         and r["type"] == "blob"
+                         and R._p(r, "original_name") == "README.md"]
+                froms = {R._p(b, "imported_from") for b in blobs}
+                return (code == 0 and len(blobs) == 2
+                        and froms == {str(p.resolve()) for p in paths}), \
+                    f"one basename, {len(froms)} paths, both recoverable"
+            case("two files with one basename stay distinguishable",
+                 same_basename_distinguishable)
+
+            def imported_from_was_true_when_written():
+                # Absolute always; checked against the bytes only where the
+                # path still resolves. This is audit metadata and not a
+                # locator — `stored_as` is the locator — so a file that has
+                # since moved or gone is **not** a defect and must not fail
+                # this. What would be a defect is a path that was never right
+                # in the first place, and that is what the sha comparison
+                # catches while the file is still there to compare against.
+                recs, _ = st.load()
+                file_blobs = [r for r in recs if r["record"] == "node"
+                              and r["type"] == "blob"
+                              and R._p(r, "original_name") is not None]
+                bad = []
+                for b in file_blobs:
+                    pth = R._p(b, "imported_from")
+                    if pth is None or not Path(pth).is_absolute():
+                        bad.append((b["guid"], "absent or relative"))
+                        continue
+                    at = Path(pth)
+                    if not at.exists():
+                        continue
+                    sha_now = hashlib.sha256(at.read_bytes()).hexdigest()
+                    if sha_now != R._p(b, "bytes_sha256"):
+                        bad.append((b["guid"], "bytes there do not match"))
+                return bool(file_blobs) and not bad, \
+                    f"{len(file_blobs)} file blobs, every path absolute " \
+                    f"and agreeing with the bytes it names"
+            case("a blob records where its bytes were read from",
+                 imported_from_was_true_when_written)
+
+            def a_fragment_claims_no_path():
+                # A delegated fragment (v0.2.14) never had a filename —
+                # `original_name` is null for exactly that reason — and it is
+                # addressed by a JSON Pointer into its parent instead. Giving
+                # it its parent's path would be a locator pointing at the
+                # wrong bytes, which is worse than no locator at all.
+                recs, _ = st.load()
+                frags = [r for r in recs if r["record"] == "node"
+                         and r["type"] == "blob"
+                         and R._p(r, "original_name") is None]
+                bad = [f["guid"] for f in frags
+                       if "imported_from" in (f.get("params") or {})]
+                return bool(frags) and not bad, \
+                    f"{len(frags)} delegated fragments, none claiming a path"
+            case("a delegated fragment records no path, having none",
+                 a_fragment_claims_no_path)
 
             def base_still_checks():
                 code, _ = run("check")

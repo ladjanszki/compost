@@ -8,7 +8,7 @@ views from it
 ## SYNOPSIS
 
 ```
-compost init [DIR]
+compost init [DIR] [--nested]
 compost digest --as=ROUTE (--mutability=VALUE | --updates=GUID) FILE...
 compost ls
 compost check
@@ -60,7 +60,7 @@ prefix of one does not match the citation syntax and is an ordinary link.
 
 ## SUBCOMMANDS
 
-### init [DIR]
+### init [DIR] [--nested]
 
 Create `.compost/` in DIR, or in the current directory if DIR is omitted.
 Makes `graph/`, `storage/` and `views/`. Safe to run on an existing base.
@@ -68,6 +68,18 @@ Makes `graph/`, `storage/` and `views/`. Safe to run on an existing base.
 `.compost/` is also the marker: every other command finds the base by walking
 up from the current directory until it appears. There is no environment
 variable and no config file, so a base cannot be half-configured.
+
+**Refused when a base already exists in a parent directory**, with exit 2 and
+nothing written. Because the walk takes the *nearest* base, a second one
+shadows the outer one for everything below it — and nothing in either base
+records which one a command consulted, so the mistake shows up as a citation
+into the outer base resolving to nothing, long afterwards. A base already in
+DIR *itself* is not this case: that is a re-init, and it stays safe.
+
+`--nested` is how you say you meant it. The base is created and the shadowing
+is printed rather than left to be discovered. The test suite uses it
+deliberately, to build isolated bases inside a temporary directory that is
+itself a base.
 
 ### digest --as=ROUTE FILE...
 
