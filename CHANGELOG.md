@@ -157,16 +157,36 @@ the roadmap**, against 9 at `design-0.3.0.md`. Code was pointing at the
 version section where its rule was argued, which is the right thing to cite;
 the file's stated status was simply wrong.
 
-So the split moves **the small part**: the four forward-looking sections leave,
-3,414 lines of shipped record stay, and **not one of the 61 citations needed
-rewriting.** *Replay* (520 lines, and nothing in `src/` mentions it, so it is
-unbuilt), *Open questions carried forward* and *Beyond this window* go to
+So the split moves **the small part**: three forward-looking sections leave,
+4,072 lines of shipped record stay, and **not one of the 61 citations needed
+rewriting.** *Open questions carried forward* and *Beyond this window* go to
 `TODO.md` under "Carried in from the roadmap". *Risks accepted without
 mitigation* goes to `docs/decisions.md`, because every item in it was found,
 considered and deliberately not fixed, which makes each one a decision with a
 reason. Three citations to the moved sections were redirected, all from
 `docs/`. Nothing was deleted, and `docs/roadmap.md` says at its end what left
 and where it went.
+
+**A `^## ` grep is not a heading parser, and this release learned it the
+expensive way.** The first cut of the split also moved a 520-line section
+called *Replay* — which does not exist. The roadmap's v0.3.0 section contains
+a **fenced example concept map** whose illustrative labels are `# Time` and
+`## Replay`, and a grep read that sample as a top-level heading. The result
+split a shipped version's section in half and filed most of v0.3.0 under the
+name of a capability nobody had ever built. It was caught by the human asking
+the obvious question — *what is Replay?* — which is the question the move
+should have answered before making it.
+
+Fence-aware parsing found the real structure: **21 top-level sections, not 24.**
+v0.3.0 is whole again, and the line total across the three files is unchanged.
+The three genuinely-moved sections were genuine.
+
+`tests/test_manpage.py` gains the property that makes a fence-aware parse
+trustworthy: **every tracked markdown file closes every code fence it opens.**
+An odd number of ``` markers means everything after the last one is inside a
+block that never closes, so headings silently stop being headings and every
+tool reading the file disagrees with every human reading it. 44 files, all
+balanced today; sabotaged by opening a fence and leaving it.
 
 **The two path checks are one check.** v0.2.11's covered `CLAUDE.md` alone;
 the one added hours earlier covered every tracked file but only `.md`, so
@@ -187,8 +207,8 @@ tools/test_records.py`, a path that has never existed. That one is fixed,
 and is why the scan was narrowed rather than reverted.
 
 Board: 26 suites, `test_store` 12 → 15, `test_digest` 17 → 20, `test_aota`
-18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 9 — one fewer check than
-before this entry's first half, doing strictly more.
+18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 10 — two overlapping
+checks became one, and the fence property is the tenth.
 
 ## v0.3.1 — 2026-12-10 — the cost estimate, and a lost handle
 

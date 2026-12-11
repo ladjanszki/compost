@@ -221,6 +221,35 @@ def main():
           else f"{len(named)} referenced across {len(tracked)} tracked files, "
                f"{len(retired)} retired")
 
+    # 2026-12-11, added because of a mistake made that day. A `^## ` grep is
+    # **not a heading parser**: the roadmap's v0.3.0 section contains a fenced
+    # example concept map whose sample labels are `# Time` and `## Replay`, and
+    # a grep read `## Replay` as a top-level section. 520 lines of a shipped
+    # version were moved out of the file under that name before anyone asked
+    # what "Replay" was — it is illustrative text, not a capability.
+    #
+    # The property that makes a fence-aware parse trustworthy is that fences
+    # **balance**: an odd number of ``` markers means everything after the last
+    # one is inside a code block that never closes, so headings silently stop
+    # being headings and any tool reading the file disagrees with any reader.
+    # Cheap to state, and it holds across all tracked markdown today.
+    unbalanced = []
+    for rel in tracked:
+        if not rel.endswith(".md"):
+            continue
+        try:
+            text = (root / rel).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        n = sum(1 for ln in text.splitlines() if ln.lstrip().startswith("```"))
+        if n % 2:
+            unbalanced.append(f"{rel} ({n})")
+    check("every tracked markdown file closes every code fence it opens",
+          not unbalanced,
+          ", ".join(unbalanced) if unbalanced
+          else f"{sum(1 for r in tracked if r.endswith('.md'))} files, "
+               f"all balanced")
+
     # The other direction: a forwarding table is only useful if every row is a
     # document that really left. A row naming a file still present sends a
     # reader to the notes repository for nothing.
