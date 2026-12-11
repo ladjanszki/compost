@@ -257,8 +257,9 @@ this file, and the steps-and-depends-on table in
 exists, not inventing one.
 
 **The ordering constraint is the cross-references, and they are why this is
-not a morning's work.** Nine of the eleven are named from elsewhere in the
-repository, several from `CLAUDE.md`, `DEVELOPMENT.md` and the suites:
+not a morning's work.** Most of the remaining files are named from elsewhere in
+the repository, several from `CLAUDE.md`, `DEVELOPMENT.md`, `docs/` and the
+suites:
 
 ```
 TODO-storage-revamp.md        8 referring files
@@ -271,31 +272,44 @@ TODO-ai-call-audit.md         2
 TODO-pandoc-ast-for-notes.md  1
 ```
 
-`tests/test_manpage.py` already asserts that every `docs/` or `tools/` path
-named in `CLAUDE.md` exists, so a move that misses a reference fails the
-board rather than rotting — that guarantee is the safety net for this work,
-and it only covers `docs/` and `tools/`. Widening it to the root `TODO-*.md`
-files is one line and should happen **first**.
+**Step 1 is done (2026-12-11).** `tests/test_manpage.py` now scans every
+tracked text file for path-qualified document references — `docs/*.md`, root
+`TODO*.md`, `HANDOFF.md` — and requires each to either exist or be listed in
+`docs/retired.md` with where it went. A second check holds the table the other
+way, so it cannot rot into a list of files that are really still present. Four
+references were already dangling when the check was written, all of them to
+documents retired long ago; they resolve through the table now. The moves below
+are therefore gated rather than gated-on-care.
 
-Three are referenced by nothing and are the cheapest start:
-`TODO-citations-in-transcripts.md`, `TODO-tool-output-as-context.md`, and
-`TODO-v0.3.0-readiness.md` — the last describes a version that shipped in
-September, which makes it a document about history rather than a plan.
+**Two claims in the first version of this entry were wrong, and are corrected
+here rather than quietly dropped.**
 
-**Overdue by an existing rule, separately.** `CLAUDE.md` says a
-`docs/design-*.md` whose version has shipped moves to the notes repository at
-release time. `docs/design-0.3.0.md` (481 lines) describes v0.3.0, which is
-tagged and shipped, and is still here — so the retirement step was skipped at
-that release. `design-blob-currency.md` says **OPEN** and
-`design-naming.md` says **UNSCHEDULED**; both stay, and both should be
-checked rather than assumed.
+- **`docs/design-0.3.0.md` is *not* overdue for retirement.** It was listed
+  here on the reasoning that v0.3.0 has shipped. Checked properly, it is cited
+  **44 times across 20 files** — twelve of those from `src/store.py` and
+  `src/records.py`, as the stated justification for shipped code, and three
+  from the whitepaper, which *cites* it rather than containing it. Its §10 and
+  §11 are still marked **PARKED**. So it has not served its purpose, and
+  `DEVELOPMENT.md`'s precondition — anything worth keeping reaches the
+  whitepaper first — is not met. It stays. The lesson is that "its version
+  shipped" is not the test; **"nothing live depends on it" is.**
+- **Only one of the three unreferenced files was spent.** Being referenced by
+  nothing is not the same as being finished.
+  `TODO-citations-in-transcripts.md` opens "Not scheduled. A decision, not a
+  task… it gets worse every week", and `TODO-tool-output-as-context.md` opens
+  "Not scheduled… before anyone builds it". Both are live and unbuilt, and
+  both stay. `TODO-v0.3.0-readiness.md` was the spent one — its own first
+  paragraph says "SUPERSEDED IN ITS CONCLUSION" — and it is retired as of
+  2026-12-11, with its durable lesson carried into `DEVELOPMENT.md`
+  ("Assess the question before the answer") and its measurement warning
+  already in `docs/roadmap.md`.
 
 | step | what | depends on |
 |---|---|---|
-| 1 | widen `test_manpage`'s path check to the root `TODO-*.md` files | — |
-| 2 | retire the three unreferenced files, and `design-0.3.0.md`, to the notes repository | 1 |
-| 3 | one roadmap of named steps and dependencies; fold the remaining eight in | 1, 2 |
-| 4 | rewrite every reference to point at the roadmap section instead of a file | 3 |
+| ~~1~~ | ~~the reference check~~ — **done 2026-12-11** | — |
+| 2 | one roadmap of named steps and dependencies; fold the remaining eight `TODO-*.md` in | 1 |
+| 3 | rewrite each reference to point at the roadmap section instead of a file | 2 |
+| 4 | re-check `design-*.md` retirement against "nothing live depends on it", not against a shipped version number | 2 |
 
 **And the reason this is worth doing by hand exactly once.** This is the
 problem compost exists to solve — a pile of notes nobody can see the shape of

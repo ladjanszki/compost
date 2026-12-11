@@ -101,8 +101,55 @@ Five more sabotages run: each tier removed in turn, the cross-tier demotion
 pass removed, the index reverted to the basename, and a counter installed in
 place of all three tiers.
 
+**A document reference now has to resolve, and `docs/retired.md` is how.**
+`tests/test_manpage.py` already failed the board when `CLAUDE.md` named a
+missing `docs/` or `tools/` path — added in v0.2.11 because the authoritative
+table named `docs/design-answers.md` for two days after it had gone. That
+covered one file, and by now nine of the eleven root `TODO-*.md` were named
+from *elsewhere*, `TODO-storage-revamp.md` from eight files including `src/`.
+A move that missed one of those left a pointer to nothing and nothing failed.
+
+The new check scans every tracked text file for path-qualified references —
+`docs/*.md`, root `TODO*.md`, `HANDOFF.md` — and requires each to either exist
+or be listed in the new `docs/retired.md` with where it went. **A reference to
+a retired document is not the defect**: `CHANGELOG.md` is a historical record
+and legitimately names files that are gone, and a comment in `src/` saying
+where a rule was argued is more useful naming a retired file than naming
+nothing. The defect is a reference resolving to nothing at all. Four were
+already dangling when the check was written — `HANDOFF.md`,
+`TODO-section-container.md`, `TODO-docs-revamp.md`, `docs/design-answers.md`
+— all of them to documents retired long ago, and all now resolving through the
+table.
+
+A second check holds the table the other way: a row naming a file that is
+still present sends a reader to the notes repository for nothing. It earned
+itself immediately by catching a bug in the first version of the scan, which
+scraped every backticked name in `retired.md` and swept the *why* column's
+`CHANGELOG.md` and `docs/record-format.md` in as retired. The table is also
+excluded from its own scan, or every row would create the reference that
+requires the row.
+
+**One file retired, and two claims corrected.** `TODO-v0.3.0-readiness.md`
+goes to the notes repository: its own first paragraph says "SUPERSEDED IN ITS
+CONCLUSION" — it assessed a design's readiness thoroughly and never asked
+whether it was the design wanted, which is a lesson worth keeping, so it is
+now `DEVELOPMENT.md`'s "Assess the question before the answer". Its
+measurement warning was already in `docs/roadmap.md`.
+
+The two corrections are in `TODO.md`, in place rather than quietly dropped.
+**`docs/design-0.3.0.md` is not overdue for retirement**, as the previous
+entry claimed on the reasoning that v0.3.0 shipped: it is cited 44 times
+across 20 files, twelve from `src/store.py` and `src/records.py` as the
+justification for shipped code, three from the whitepaper — which cites it
+rather than containing it — and §10 and §11 are still PARKED. So **"its
+version shipped" is not the test; "nothing live depends on it" is**, and
+`CLAUDE.md`'s retirement rule now says so. And **being referenced by nothing
+is not the same as being finished**: the other two unreferenced files open
+"Not scheduled. A decision, not a task" and "Not scheduled… before anyone
+builds it", and both stay.
+
 Board: 26 suites, `test_store` 12 → 15, `test_digest` 17 → 20, `test_aota`
-18 → 19, `test_views` 25 → 31.
+18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 10.
 
 ## v0.3.1 — 2026-12-10 — the cost estimate, and a lost handle
 

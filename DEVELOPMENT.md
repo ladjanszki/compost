@@ -218,6 +218,17 @@ toolchain used to fail here.
 ## Conventions
 
 
+- **Assess the question before the answer.** `TODO-v0.3.0-readiness.md`
+  carefully established that a design was ready to build — the measurements
+  held, the prerequisite was not a prerequisite, the shape reused everything
+  that already existed — and concluded *"design: ready"*. It had assessed the
+  wrong design. The layer being specced was an *equivalence* layer, and the
+  first semantic layer was always meant to be the talks-about layer, which is
+  what v0.3.0 eventually shipped. **Every individual finding in that file was
+  correct and the conclusion they added up to was wrong**, which is the only
+  reason it is worth writing down: a readiness review that never asks whether
+  this is the thing wanted cannot catch the one error that matters. The file
+  itself is retired (`docs/retired.md`); this is the part of it that survives.
 - **A version is a batch, not a commit.** Let several things accumulate before
   closing one, patch levels included. Three patch versions were once cut in a
   single day, which is how a version number stops meaning anything: it should mark a

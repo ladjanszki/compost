@@ -18,6 +18,7 @@ import contextlib
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -148,6 +149,73 @@ def main():
     check("every docs/ or tools/ path named in CLAUDE.md exists",
           not missing and not empty,
           f"missing={missing} empty-globs={empty}")
+
+    # 2026-12-11. The sibling of the check above, and the one that makes a
+    # planning file safe to move. That one covers `CLAUDE.md` alone, which is
+    # where a path had rotted once — but by the time eleven `TODO-*.md` files
+    # existed, nine of them were named from elsewhere, `TODO-storage-revamp.md`
+    # from eight files including `src/`. A move that missed one of those left a
+    # pointer to nothing, and nothing failed.
+    #
+    # **A reference to a retired document is not the defect.** `CHANGELOG.md`
+    # is a historical record and legitimately names files that are gone, and a
+    # comment in `src/` saying where a rule was argued is more useful naming a
+    # retired file than naming nothing. The defect is a reference that resolves
+    # to *nothing at all* — so the rule is "exists, or is listed in
+    # `docs/retired.md` with where it went", which also stops that table
+    # rotting into a list of files that are really still here.
+    #
+    # Path-qualified references only. A bare `notes.md` or `note-01.md` is a
+    # test fixture, not a repository path, and demanding those exist produced
+    # eighty false positives when it was tried.
+    tracked = subprocess.run(["git", "ls-files"], cwd=root,
+                             capture_output=True, text=True).stdout.split()
+    DOCREF = re.compile(r"\b(docs/[A-Za-z0-9_.-]+\.md"
+                        r"|TODO[A-Za-z0-9_.-]*\.md|HANDOFF\.md)\b")
+    # The first table cell of each row, not every backtick in the file. The
+    # "why" column legitimately names documents that are still here —
+    # `CHANGELOG.md`, `docs/record-format.md` — and scraping the whole file
+    # swept those in as retired, which the reverse check below caught
+    # immediately. That is what the reverse check is for.
+    retired = set()
+    for line in (root / "docs" / "retired.md").read_text(
+            encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        first = line.split("|")[1]
+        retired.update(re.findall(r"`([A-Za-z0-9_./-]+\.md)`", first))
+    named = {}
+    for rel in tracked:
+        if not rel.endswith((".md", ".py", ".sh", ".json", ".lua", ".toml",
+                             ".yml")):
+            continue
+        # The table is excluded from its own scan, or every row would create
+        # the reference that requires the row — self-justifying, and
+        # confusing to read. A retired document has to be referenced from
+        # somewhere that is not the forwarding table for the row to be
+        # earning anything.
+        if rel == "docs/retired.md":
+            continue
+        try:
+            text = (root / rel).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for ref in DOCREF.findall(text):
+            named.setdefault(ref, set()).add(rel)
+    dangling = sorted(r for r in named
+                      if not (root / r).exists() and r not in retired)
+    check("every document path named anywhere resolves — the file exists, "
+          "or docs/retired.md says where it went",
+          not dangling,
+          f"{len(named)} referenced; dangling: " + ", ".join(dangling)
+          if dangling else f"{len(named)} referenced, {len(retired)} retired")
+
+    # The other direction: a table of forwarding addresses is only useful if
+    # every row is actually a document that left. A row naming a file that is
+    # still here is a reader sent to the notes repository for nothing.
+    present = sorted(r for r in retired if (root / r).exists())
+    check("docs/retired.md lists nothing that is still in the repository",
+          not present, ", ".join(present))
 
     print(f"\n{len(ran) - len(problems)}/{len(ran)} man-page guarantees hold")
     return 1 if problems else 0
