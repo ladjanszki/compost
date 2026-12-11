@@ -508,10 +508,50 @@ node joined by a `derived_from` edge in the `ingestion` layer:
 
 ```json
 {"record": "node", "guid": "8bfcf838-…", "type": "blob",
- "params": {"original_name": "s.jsonl", "stored_as": "8bfcf838-….jsonl",
+ "params": {"original_name": "s.jsonl",
+            "imported_from": "/Users/x/work/alpha/s.jsonl",
+            "stored_as": "8bfcf838-….jsonl",
             "bytes_sha256": "6b9b084b…", "imported_at": "2026-08-21T16:59:44Z",
             "route": "claude-code-transcript"}}
 ```
+
+### `imported_from`, and why a basename was not enough
+
+**`original_name` is a basename, and a basename cannot tell two `README.md`
+files apart.** That was tolerable for as long as a base was a project-local
+`.compost/` holding one project's documents, because the *directory was the
+context*: the only READMEs in there were that project's. A base used centrally
+— one base in `$HOME`, every project's material in it — has no such context,
+and the distinction has to be in the record or it is nowhere. Two READMEs with
+the same bytes were worse again: identical in every param, so not even their
+hashes separated them.
+
+So a file blob also records **where its bytes were read from**, absolute and
+symlink-resolved. Three things about it, each deliberate:
+
+- **It is audit metadata, not a locator.** It pairs with `imported_at` — that
+  one is *when* the bytes came in, this one is *where from* — and like
+  `imported_at` it is a statement about the past that nothing keeps true. The
+  file may have moved, gone, or been replaced. **`stored_as` is the only path
+  in a `blob` guaranteed to resolve**, and `records.blob_of` says so at
+  length. Anything that reads `imported_from` to find bytes is making the
+  mistake that docstring exists to prevent.
+- **`resolve()`, so two routes to one file agree.** A relative argument, a
+  symlinked parent directory and `../` noise all land on the same string, and
+  one file digested twice from two working directories is visibly one file
+  rather than apparently two. The cost is that a deliberate symlink is
+  resolved past; if the path a human *typed* ever matters more than the file
+  it reached, that is a second param and not a change to this one.
+- **Absolute, which means a base records the home directory of the machine
+  that built it.** For a personal central base that is the point rather than a
+  leak. It is also why a fragment gets none — see below.
+
+Optional in `tools/record-schema-1.json`, not required, because every base
+built before this existed has blobs without it and those records are still
+valid. What guarantees a *new* ingest always carries one is
+`tests/test_digest.py`, and that all three mint sites do — first digest,
+append and revision — is `tests/test_aota.py`. One helper,
+`store.imported_from`, so the three sites cannot drift apart.
 
 ### A fragment blob, and why it has no name — v0.2.14
 
@@ -528,8 +568,10 @@ was handed becomes a blob of its own:
             "selector_value": "/3/message/content/2"}}
 ```
 
-**`original_name` is null because a fragment never had a filename.** It was
-lifted out of the middle of a JSON line. What it has instead is a *location
+**`original_name` is null because a fragment never had a filename, and
+`imported_from` is absent for the same reason.** It was lifted out of the
+middle of a JSON line. Giving it its parent's path would be a path that
+resolves to the wrong bytes, which is worse than no path at all. What it has instead is a *location
 inside its parent*, and that is what the two selector params say — the
 vocabulary is **W3C Web Annotation**, and `RFC 6901` names the dialect, JSON
 Pointer, because the parent is JSON. One convention here is ours and is written

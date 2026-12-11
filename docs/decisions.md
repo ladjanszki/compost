@@ -1105,3 +1105,78 @@ is **one endpoint that answers for every model**, while counting tokens exactly
 means **one integration per provider family** inside a seam whose whole point
 is to be one. That is the reason, and it is worth stating because "it is a
 network call" is not — the price fetch is a network call too.
+
+## A blob records the path it came from, because a central base has no directory to lean on
+
+**Decided 2026-12-10, and it is a consequence of changing how the tool is
+used rather than of finding a bug.** compost was built project-local on
+purpose: `.compost/` in a project, `find` walking up to it, one base per
+repository. That shape was never the goal — a knowledge graph spanning
+everything is — it was the cheaper thing to start with, and starting there was
+right.
+
+The friction it produced is the ordinary kind: material that belongs together
+sits in separate bases, and nothing can be asked across them. So a base used
+**centrally**, one in `$HOME`, is the direction. Almost nothing had to change
+for that — `find` already walks up, `init` already takes a directory, storage
+names were already minted guids rather than derived from filenames. One thing
+did.
+
+**`original_name` is a basename.** Two files named `README.md` were already
+two blobs with two guids and two hashes, so nothing was *corrupted* — but
+nothing in the record said which was which, and two READMEs with identical
+bytes were indistinguishable outright. Project-locally the directory supplied
+the missing context for free, which is exactly why this went unnoticed for
+seventeen versions. Centrally there is no directory to lean on.
+
+`imported_from` is the fix, and the reasoning about `resolve()`, absoluteness
+and why a delegated fragment gets none is in `docs/record-format.md`,
+"`imported_from`, and why a basename was not enough". Two notes belong here
+instead:
+
+**It was added, not substituted.** `original_name` stays, unchanged and still
+required. Records are immutable and no base can be rewritten, so a *changed*
+field would have meant every pre-existing blob was either invalid or lying,
+and the schema would have had to accept both readings of one name — which is
+how a grammar stops being able to say anything. An added optional param leaves
+every old record valid and every old reader working, and shifts the guarantee
+from the schema to the suites, where "a new ingest always carries one" is a
+property that can actually be stated.
+
+**The path is not a locator and the documentation says so three times.** This
+is the field's one real hazard: it looks exactly like somewhere to read bytes
+from, and `records.blob_of`'s docstring already warns at length against
+reconstructing a storage path from `params["source"]` — the same mistake
+wearing a more convincing disguise. `stored_as` is the only path in a blob
+that resolves. `imported_from` pairs with `imported_at`: both are statements
+about one past moment, and nothing keeps either true.
+
+## `init` refuses to shadow a base, because the failure leaves no evidence
+
+**Decided 2026-12-10, alongside the above, and the suite proved the point
+within the hour.** `find` takes the **nearest** base walking up. So a
+`.compost/` created inside a directory that already has one above it shadows
+the outer base for everything below — and **no record anywhere says which base
+a command consulted.** A command does not fail, does not warn, and writes to
+the wrong place; the symptom is a citation into the outer base resolving to
+nothing, weeks later, with nothing to point at.
+
+That is the specific reason this is a **refusal** rather than a warning. A
+warning scrolls past. The class of defect this project refuses on sight is the
+one whose evidence is *absent* rather than wrong — it is the same argument as
+"a view of a broken graph is worse than no view", and the same argument as
+digesting every field rather than deciding one is noise while reading it.
+
+`--nested` exists because the nesting is sometimes exactly right, and because
+a refusal with no way to override it is a tool telling its user they are
+wrong. It prints the shadowing instead of leaving it to be found.
+
+**Three places in this repository's own test suite were relying on the silent
+creation.** `test_aota.py` twice and `test_digest.py` once build an isolated
+base in a subdirectory of a temporary directory that is itself a base — a
+legitimate use, now spelled `--nested`. All three called `run("init")` and
+**never checked its exit code**, which is why adding the refusal turned up as
+two unrelated-looking failures: an AoTA alignment denominator that had
+silently grown, and a `--no-follow` case counting roots from the wrong base.
+The three sites now assert the exit code. A test that ignores the exit status
+of its own setup is a test that can be set up wrong.

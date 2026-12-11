@@ -3,6 +3,72 @@
 This file overarches versions. Entries below the `v0` marker describe the
 LadybugDB-centric architecture that `v0` closes out.
 
+## Unreleased
+
+**A blob records the path it came from, and `init` refuses to shadow a base.**
+Both come out of one change of direction: compost was built project-local — a
+`.compost/` per repository, `find` walking up to it — and that was the cheaper
+place to start rather than where it was going. A base used **centrally**, one
+in `$HOME`, is the direction now. Remarkably little had to move for it:
+`find` already walks up, `init` already takes a directory, and storage names
+were already minted guids rather than derived from filenames. Two things did.
+
+**`original_name` is a basename, and a basename cannot tell two `README.md`
+files apart.** Not a corruption — two files were always two blobs with two
+guids and two hashes — but nothing in the record said *which* was which, and
+two READMEs with identical bytes were indistinguishable outright. This went
+unnoticed for seventeen versions because project-locally the directory
+supplied the missing context for free: the only READMEs in a base were that
+project's. Centrally there is no directory to lean on.
+
+`blob.params` gains **`imported_from`**: the absolute, symlink-resolved path
+the bytes were read from. `resolve()` so that a relative argument, a symlinked
+parent and `../` noise all land on one string, and one file digested from two
+working directories is visibly one file. It pairs with `imported_at` — where
+from, as that one is when — and it is **audit metadata, not a locator**:
+`stored_as` remains the only path in a blob guaranteed to resolve. That hazard
+is the field's real one, since it looks exactly like somewhere to read bytes
+from, so `docs/record-format.md`, `docs/decisions.md` and the helper's own
+docstring each say it.
+
+**Added, not substituted.** `original_name` is unchanged and still required,
+and `imported_from` is optional in `tools/record-schema-1.json` — records are
+immutable and no base can be rewritten, so a *changed* field would have meant
+every existing blob was invalid or lying. The guarantee moves to the suites
+instead: `tests/test_digest.py` holds that a new ingest always carries one,
+that two same-named files stay distinguishable, and that a delegated fragment
+carries none (it never had a path; its parent's would resolve to the wrong
+bytes). `tests/test_aota.py` holds it across all three mint sites — first
+digest, append, revision — by sweeping every base it built rather than naming
+them, since the append site only exists when the corpus is present. One
+helper, `store.imported_from`, so three sites cannot drift.
+
+**`compost init` now refuses when a base already exists in a parent
+directory**, exit 2, nothing written; `--nested` is how you say you meant it.
+`find` takes the nearest base, so a second one shadows the outer for
+everything below — and **nothing records which base a command consulted**, so
+the symptom is a citation into the outer base resolving to nothing, weeks
+later, with nothing to point at. Evidence absent rather than wrong is the
+class this project refuses on sight, the same argument as "a view of a broken
+graph is worse than no view". A base already in the target directory itself is
+untouched: that is a re-init and stays safe. `Store.enclosing` is the
+strict-parent walk, built on `find` rather than repeating it.
+
+**The suite was relying on the silent creation, in three places.**
+`test_aota.py` twice and `test_digest.py` once build an isolated base inside a
+temporary directory that is itself a base — legitimate, now spelled
+`--nested`. All three called `run("init")` and never checked its exit code,
+which is why the refusal surfaced as two failures that looked unrelated to it:
+an AoTA alignment denominator that had quietly grown from 473 to 715 nodes,
+and a `--no-follow` case counting roots in the wrong base. All three now
+assert the exit code, because a test that ignores the exit status of its own
+setup is a test that can be set up wrong.
+
+Five sabotages run: each mint site stripped of the field, the path reduced to
+a basename again (the pre-change behaviour), the guard removed, `enclosing`
+made inclusive, and a fragment given a path it never had. Board: 26 suites,
+`test_store` 12 → 15, `test_digest` 17 → 20, `test_aota` 18 → 19.
+
 ## v0.3.1 — 2026-12-10 — the cost estimate, and a lost handle
 
 **v0.3.0's cost estimate was wrong in both factors, and neither was going to

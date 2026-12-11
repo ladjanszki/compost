@@ -45,7 +45,10 @@ into nodes and edges under `.compost/graph/`, as JSONL. Every view is generated
 from those records and from nothing else.
 
 ```bash
-compost init             # makes .compost/ here; every other command walks up to it
+compost init [--nested]  # makes .compost/ here; every other command walks up
+                         # to it. Refused when a base already exists in a
+                         # parent — the nearest base wins, so a second one
+                         # shadows it silently. --nested if you mean it.
 compost digest --as=R --mutability=M FILE...
                                 # R is one of notes, claude-code-transcript,
                                 # pandoc-ast. Required; never inferred.
@@ -76,7 +79,12 @@ cannot change the result, and `graph/` is flat by rule — no subdirectory, ever
 and the two are unrelated: to get from a document to its bytes, follow its
 `derived_from` edge to the `blob` node and read `params["stored_as"]`. There is
 no rule that turns an original filename into a storage path, and anything that
-invents one will be wrong. To read a base as prose use
+invents one will be wrong. That blob also carries **`imported_from`**, the
+absolute path the bytes were read from — which is **audit metadata and not a
+locator**, pairing with `imported_at` rather than with `stored_as`. It is
+there because `original_name` is a basename and a central base holds more
+than one `README.md`; reading it to find bytes is the mistake the sentence
+before this one is about. To read a base as prose use
 `.compost/views/default-djot/`, which carries a handle on every citable block.
 A handle is the whole guid; a prefix of one resolves to nothing.
 
