@@ -10,7 +10,7 @@ layer", and it follows `semantic-connections.md` in the notes repository.
 
 Checked when the substitution was found: this document contains **zero**
 occurrences of "topic", "classify", "categor" or "talks_about", and so does
-`TODO-equality-layers.md`.
+`TODO.md`, "Equality layers".
 
 **The two are not the same mechanism with different parameters.** A Skolem term
 is a deterministic function of content, which is exactly what lets §5.4's check
@@ -30,7 +30,7 @@ that you had seen a command before, and position now answers that.
 *Original status line, 2026-09-06: "being decided… if it survives review it
 becomes the spec for the first semantic layer."*
 
-It answers four of the seven questions left open in `TODO-equality-layers.md`,
+It answers four of the seven questions left open in `TODO.md`, "Equality layers",
 retires one of its six catalogued cases, and replaces it with a cheaper one
 nobody had listed. §7 says which.
 
@@ -42,7 +42,7 @@ TEQ numbers its own sections 3, 4 and 5 on this same subject, so an untagged
 
 | tag | file | what this document takes from it |
 |---|---|---|
-| **TEQ** | `TODO-equality-layers.md` | the catalogue of candidate layers, and the open questions answered in §7 |
+| **TEQ** | `TODO.md`, "Equality layers" | the catalogue of candidate layers, and the open questions answered in §7 |
 | **D030** | `docs/design-0.3.0.md` | D030:§3, identity stays UUIDv4; D030:§6c, what each hash answers |
 | **DTM** | `design-total-mapping.md` | DTM:§1, *the code is the whitelist*; why the terms are faithful |
 | **RG** | `docs/record-grammar.md` | RG:§3.4, what an `alias` is; RG:§6, the `scheme` vocabulary |
@@ -383,7 +383,7 @@ first release, so a declarative form can later be attached to names that are
 already in the base. That is the reversible order — the same asymmetry the rest
 of the design leans on.
 
-## 7. What this settles in `TODO-equality-layers.md`
+## 7. What this settles in `TODO.md`, "Equality layers"
 
 | | was | now |
 |---|---|---|
@@ -406,7 +406,7 @@ of the design leans on.
 3. **What happens when a member is retracted?** *Moot unless retraction gets
    built.* This said "v0.2.15's ledger", which was wrong twice over: v0.2.15
    is AoTA, and as of 2026-09-09 the ledger is not a release at all — it is
-   `TODO-the-clock.md`, lifted out of the line because retraction had no
+   `TODO.md`, "The clock", lifted out of the line because retraction had no
    measured customer. **This item is the only mention of retraction in any of
    the semantic layer's design inputs**, which is part of how that removal was
    shown to be safe. If retraction never ships there is nothing to retract and

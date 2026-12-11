@@ -253,8 +253,8 @@ class SessionImporter:
             prose = _text_of(content)
 
             # One delegated fragment per turn, and no more — see
-            # TODO-multiple-text-blocks.md. v0.2.14 hands a turn's markdown to
-            # the text digestor and reaches the result through one
+            # TODO.md, "More than one delegated fragment". v0.2.14 hands a
+            # turn's markdown to the text digestor and reaches it through one
             # `delegates_to` edge; several text blocks would need several, with
             # nothing ordering them against the turn's other children.
             #
@@ -271,8 +271,8 @@ class SessionImporter:
                 raise NotImplementedError(
                     f"{path.name}: a turn carries {n_text} text blocks, and "
                     f"delegating more than one fragment per turn is not built "
-                    f"— see TODO-multiple-text-blocks.md. Line uuid "
-                    f"{d.get('uuid')}.")
+                    f"— see TODO.md, 'More than one delegated fragment'. "
+                    f"Line uuid {d.get('uuid')}.")
 
             children: list[str] = []
             orphan_results: list[str] = []

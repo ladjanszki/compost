@@ -625,7 +625,7 @@ An append-only root (`docs/roadmap.md`, "AoTA") keeps **one root, forever**: a
 later, longer re-ingest of the same file adds `contains`/`next` edges to the
 existing root rather than minting a second one, and mints nodes only for the
 tail. Storage does not deduplicate — the whole grown file is stored again, as
-a second blob (`TODO-storage-revamp.md` has the measurement and why it
+a second blob (`TODO.md`, "The storage revamp" has the measurement and why it
 waits) — so the root gains a **second** `derived_from` edge rather than
 replacing the first.
 
@@ -711,7 +711,7 @@ hash before the fold; the fold alone cuts that to 144.
 `record_hash` answers "is this the same record", not "is this the same
 value" and not "is this the same subtree" — the fold answers the second, and
 "same value" is deliberately not answered by anything built in v0.2.13; see
-`docs/design-0.3.0.md` §6c and `TODO-equality-layers.md`.
+`docs/design-0.3.0.md` §6c and `TODO.md`, "Equality layers".
 
 **Duplicate imports are expected to sit side by side.** Importing the same
 document twice mints fresh guids and produces identical `record_hash`/

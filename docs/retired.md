@@ -1,7 +1,9 @@
-# Retired documents — what left, and where it went
+# Retired and moved documents — where each one went
 
-**This file exists so that a reference to a document that has left the
-repository still resolves to something.** `DEVELOPMENT.md` names the risk
+**This file exists so that a reference to a document that has moved or left
+the repository still resolves to something.** Some rows below point into the
+notes repository; others point at a section of a file still here, because a
+document folded into another has moved just as surely as one that left. `DEVELOPMENT.md` names the risk
 directly: a design document that has served its purpose moves to the notes
 repository rather than being deleted, but "anything in it worth keeping has to
 reach the whitepaper *first*, or it leaves `docs/` with the file and nobody
@@ -30,3 +32,13 @@ local-only and deliberately not shared — see `CLAUDE.md`.
 | `TODO-docs-revamp.md` | before v0.3.0 | notes repository | Superseded by the four-status table in `CLAUDE.md`, which is the revamp it proposed. |
 | `docs/design-answers.md` | v0.2.11 | notes repository | Folded into `docs/compost.md` when the whitepaper was first assembled. It is the reason `tests/test_manpage.py` checks `CLAUDE.md`'s paths at all: the authoritative table named this file for two days after it had gone. |
 | `TODO-v0.3.0-readiness.md` | 2026-12-11 | notes repository | Superseded in its conclusion by its own first paragraph: it assessed `design-naming.md`'s readiness and never asked whether that was the design the human wanted. v0.3.0 shipped a different layer. Its one durable lesson is in `DEVELOPMENT.md`, "Assess the question before the answer"; its measurement warning is in `docs/roadmap.md`. |
+| `TODO-ai-call-audit.md` | 2026-12-11 | `TODO.md`, "Every AI call, audited" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-citations-in-transcripts.md` | 2026-12-11 | `TODO.md`, "Citations in tool output" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-code-review.md` | 2026-12-11 | `TODO.md`, "The code review after v0.3.0" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-equality-layers.md` | 2026-12-11 | `TODO.md`, "Equality layers" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-multiple-text-blocks.md` | 2026-12-11 | `TODO.md`, "More than one delegated fragment" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-pandoc-ast-for-notes.md` | 2026-12-11 | `TODO.md`, "One document digestor" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-price-table.md` | 2026-12-11 | `TODO.md`, "The cost estimate" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-storage-revamp.md` | 2026-12-11 | `TODO.md`, "The storage revamp" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-the-clock.md` | 2026-12-11 | `TODO.md`, "The clock" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |
+| `TODO-tool-output-as-context.md` | 2026-12-11 | `TODO.md`, "Tool output through compost" | Folded in with the other nine. `TODO-` in a filename is status, and status in a name means renaming on every status change — which breaks every reference that pointed at it. |

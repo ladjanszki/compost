@@ -246,6 +246,7 @@ def estimate_tokens(text: str) -> int:
 
     Still an estimate, and every caller must label it as one: no offline
     *exact* count is available for the model families this project targets.
-    `TODO-price-table.md` carries the tables and the trigger for revisiting.
+    `TODO.md`, "The cost estimate" carries the tables and the trigger for
+    revisiting.
     """
     return max(1, round(len(_PRETOKEN.findall(text)) * _PRETOKEN_TO_TOKEN))

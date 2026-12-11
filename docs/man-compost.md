@@ -163,7 +163,7 @@ re-litigated by this flag:
   here may change" would be the one told its start no longer matches.
 
 The file's whole new bytes are stored again as a second blob either way —
-storage does not deduplicate across a re-ingest yet (`TODO-storage-revamp.md`)
+storage does not deduplicate across a re-ingest yet (`TODO.md`, "The storage revamp")
 — so an `append-only` root can carry more than one `derived_from` edge;
 `records.blob_of()` still returns one blob, the current one, and
 `records.blobs_of()` returns all of them, oldest first.
@@ -179,7 +179,7 @@ cannot be, because nothing in the records says which ingest came last —
 project has already declined to build a contract on. The real answer is a
 `supersedes` edge blob-to-blob, making "current" mean *the blob nothing
 supersedes*; that is a schema change and belongs with the storage work
-(`TODO-storage-revamp.md`).
+(`TODO.md`, "The storage revamp").
 
 **Omitting `--updates` mints a second root, silently** — accumulation is the
 standing rule (`docs/decisions.md`), not an error and not (yet) a warning. One

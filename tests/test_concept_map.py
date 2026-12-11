@@ -490,7 +490,8 @@ def main():
     # is caught only when the binary it names is a model CLI, which is the
     # `tools/loop.py` anti-pattern this project already points at.
     #
-    # Scope is `src/`. `tools/` is knowingly out: TODO-ai-call-audit.md names
+    # Scope is `src/`. `tools/` is knowingly out: TODO.md, "Every AI call,
+    # audited" names
     # the two occurrences there and loop.py's hardcoded `claude` is one.
     HTTP_CLIENTS = r"urllib\.request|urlopen|http\.client|httpx|aiohttp|urllib3|requests\.(get|post|Session)"
     MODEL_SDKS = (r"\bimport\s+(openai|anthropic|cohere|litellm|ollama|groq|"
@@ -749,7 +750,7 @@ def main():
         prose-plus-code, so the sign flips with the material and no divisor
         fixes it. The regex pre-tokeniser is stable instead -- 3.5pp spread
         across held-out batches against 8.9pp -- which is what makes its one
-        scale factor transfer. TODO-price-table.md has the tables."""
+        scale factor transfer. TODO.md, "The cost estimate" has the tables."""
         for probe in ("word " * 400, "x=1;\n" * 200, "— ő ü ä " * 100):
             if LLM.estimate_tokens(probe) == max(1, round(len(probe) / 4)):
                 return False, ("estimate_tokens is still len/4, whose error "

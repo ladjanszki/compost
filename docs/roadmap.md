@@ -2295,7 +2295,7 @@ of thinking that became something else, which is what the base is for.
 strings `## 3. Node types` and `## 4. Edge types`. Renaming either does not
 fail the suite — it silently finds fewer types and asserts less. v0.2.12
 removes that coupling; until then it is a tripwire, and it is recorded in
-`TODO-code-review.md` as the worked example of the class.
+`TODO.md`, "The code review after v0.3.0" as the worked example of the class.
 
 ### Tests
 
@@ -2326,7 +2326,7 @@ test, because the board stays green** — and the v0.2.11 docs revamp was about 
 do exactly that rename.
 
 The records are JSON. There is a standard way to define and validate a JSON
-document's shape, and this invented a worse one. `TODO-code-review.md` keeps the
+document's shape, and this invented a worse one. `TODO.md`, "The code review after v0.3.0" keeps the
 incident as the worked example of a class.
 
 ### The fix is three layers, not one
@@ -2460,7 +2460,7 @@ the corpus share one `record_hash`, all **159 `BlockQuote`s**, all **1,040
 `Cell`s**. The fold cuts those to 144, 60 and 988. More than a convenience —
 `record_hash` alone does not determine a container's source object, because a
 container's whole substance is its children. The fold does. That is what makes
-the no-false-positives property in `TODO-equality-layers.md` §2 true.
+the no-false-positives property in `TODO.md`, "Equality layers" §2 true.
 
 **Scope of the fold: `contains` and `next` only.** Those are written by the
 importer in one run, so a node's fold cannot be changed by a later `layer`.
@@ -2470,7 +2470,7 @@ importer in one run, so a node's fold cannot be changed by a later `layer`.
 `record_hash` answers *is this the same record*. It does **not** answer *is this
 the same value* — that is a projection, it differs per question, and it belongs
 in a layer where being wrong is a rebuild rather than a migration.
-`TODO-equality-layers.md` is the catalogue for that work; nothing in it is
+`TODO.md`, "Equality layers" is the catalogue for that work; nothing in it is
 scheduled here.
 
 ### Three rules replace the whitelist
@@ -2694,7 +2694,7 @@ to say where the fragment came from, and reading it is cheaper and more honest
 than copying the parent's `source` onto every fragment.
 
 **5. `src/session.py` — one fragment per turn, enforced.** A turn with more than
-one text block raises, naming `TODO-multiple-text-blocks.md`. Already in the
+one text block raises, naming `TODO.md`, "More than one delegated fragment". Already in the
 code as of v0.2.13; the release keeps it and the totality test must not be made
 to swallow it.
 
@@ -2737,7 +2737,7 @@ as *every digestor input* rather than *the files the human imported*.
    remove the `delegates_to` hop from `where()` and the test fails. This is the
    guarantee closest to the human's daily use of the tool.
 10. **A turn with two text blocks is refused loudly**, naming
-   `TODO-multiple-text-blocks.md`. Sabotage: hand-build such a line and confirm
+   `TODO.md`, "More than one delegated fragment". Sabotage: hand-build such a line and confirm
    `digest` raises rather than importing part of it.
 11. **v0.2.13's guarantee 5 still holds — and the walk still covers the graph.**
    Truncate every corpus session to 70%, digest both, walk in document order,
@@ -2889,7 +2889,7 @@ assertion conditional — *"if the layer is present, it recomputes"* — and inh
 A re-ingest stores the whole new file as a second blob, and the root gains a
 second `derived_from`. That costs **+10.8 MB per re-ingest of the corpus**, of
 which ~7.7 MB is bytes already on disk. It is accepted here and measured, not
-fixed: `TODO-storage-revamp.md` has the numbers, the design as far as it is
+fixed: `TODO.md`, "The storage revamp" has the numbers, the design as far as it is
 settled, and the trigger that pulls it forward.
 
 **One consequence cannot wait**, because this release creates it:
@@ -2932,10 +2932,10 @@ Named so that hitting one is a known cost rather than a discovery.
 **No advisory in `check` for "these two roots look like one artifact."** Every
 problem `check` reports today is a *violated invariant*; an advisory is a
 different class of statement and deserves its own decision, not a smuggled
-precedent. `TODO-code-review.md` is where it goes if it turns out to be wanted.
+precedent. `TODO.md`, "The code review after v0.3.0" is where it goes if it turns out to be wanted.
 
 **No storage deduplication.** A re-ingest costs the whole file again.
-`TODO-storage-revamp.md` has the measurements, the trigger, and the reason it
+`TODO.md`, "The storage revamp" has the measurements, the trigger, and the reason it
 waits: the waste is disk rather than correctness, and every byte is still there.
 
 **No route defaults for `mutability`.** A route *may* supply one and none does,
@@ -3040,7 +3040,7 @@ sections have to exist before anything folds documents in anger, which is what
 `TODO-section-container.md` said when it asked to be decided by this release.
 
 **And the ledger is not here.** It left the line on 2026-09-09 for
-`TODO-the-clock.md`; retraction had no measured customer and replay needs a
+`TODO.md`, "The clock"; retraction had no measured customer and replay needs a
 decision this project has deferred three times. The section above records that.
 
 ### Why sections at all, and it is not about pandoc
@@ -3440,7 +3440,7 @@ layer — Skolem terms, "is this the same thing I mean" — and took this slot
 because `docs/design-0.3.0.md` names "the first semantic layer" twice without
 ever defining it. Checked: `design-naming.md` contains **zero** occurrences of
 "topic", "classify", "categor" or "talks_about", and so does
-`TODO-equality-layers.md`. The intended occupant was described in the notes
+`TODO.md`, "Equality layers". The intended occupant was described in the notes
 repository, in `semantic-connections.md`, which this section follows.
 
 **They are not the same mechanism with different parameters.** A Skolem term is
@@ -3604,7 +3604,7 @@ per concept map. Two reasons, both load-bearing:
 
 ### The first LLM call in this project, and the constraints on it
 
-**`TODO-ai-call-audit.md` establishes that `src/` has never made one.** Every
+**`TODO.md`, "Every AI call, audited" establishes that `src/` has never made one.** Every
 `subprocess.run` in the tool is pandoc or graphviz. This is therefore the first,
 by decision.
 
@@ -3623,7 +3623,7 @@ first input to this graph that **cannot be recomputed from bytes**. The
 round-trip is an acceptance test precisely because it can be re-run and
 compared; run a classifier twice and it may produce different edges. That is the
 third instance of one shape this project keeps meeting, after the missing
-semantic clock (`TODO-the-clock.md`) and `design-naming.md`'s `scheme`. The
+semantic clock (`TODO.md`, "The clock") and `design-naming.md`'s `scheme`. The
 answer that worked twice applies again: **if it cannot be recomputed, the record
 must carry enough to explain it** — model id, prompt version, the map revision
 it ran against, and the run itself as a node.
@@ -3988,7 +3988,7 @@ outside. Classify the human's own notes separately, at least first.
 ## Where the ledger went, and why TA was renumbered
 
 **The ledger is no longer a release.** What was v0.2.16 — retraction,
-provenance, replay — moved to **`TODO-the-clock.md`** on 2026-09-09, whole and
+provenance, replay — moved to **`TODO.md`, "The clock"** on 2026-09-09, whole and
 with its measurements. **TA moves up into this number**, so v0.2.16 is
 `revision_of` on roots and full-tree revisions, and the path to v0.3.0 is one
 release shorter.
@@ -4017,7 +4017,7 @@ customer is already handled by the releases either side of it.
 Provenance is largely built already (`tool_version` on every edge since v0.2.8)
 and wants queries rather than records. **Replay is the part that is actually
 wanted**, and it is blocked on the one thing this project has now declined to
-build three times — a semantic clock. `TODO-the-clock.md` is that thread pulled
+build three times — a semantic clock. `TODO.md`, "The clock" is that thread pulled
 together: PROV's ordering constraint, the `immutable` contract, and blob
 currency are the same missing thing, and replay is the first instance with no
 structural way around it. It deserves its own decision, not a corner of a
@@ -4028,7 +4028,7 @@ release doing two other things.
 `docs/design-0.3.0.md`: v0.3.0 is *"change, the text artifacts, and the first
 semantic layer"* — the ledger is not in the sentence, and §12 says each version
 is provable alone. The semantic layer's own inputs were checked directly:
-`TODO-equality-layers.md` mentions retraction, provenance and replay **not at
+`TODO.md`, "Equality layers" mentions retraction, provenance and replay **not at
 all**; `docs/design-naming.md` mentions retraction **once**, in "Still open",
 as a question that only arises if retraction exists and that already carries
 its provisional answer.
@@ -4055,12 +4055,12 @@ preceded it.
 | **v0.2.15** AoTA | `mutability` declared and checked, `--updates`, append, delta ingest | done: 9,217/9,217 under the delegation-following walk | non-append-only sources; async alignment; the storage revamp |
 | **v0.2.16** TA | **shipped 2026-09-10** — `revision_of` on roots, sections as containers | done: 19,538 of 19,538 nodes, zero added | — |
 | **v0.2.17** the list item | hoist `ListItem`, the last place a logical parent is a sibling | done: 463 of 2,530 list items hoistable in the human's notes, 18.3% | — |
-| ~~the ledger~~ | **removed from the line 2026-09-09** — retraction has no measured customer, replay needs a decision of its own | done: 11,433 of 11,641 superseded nodes are exact prefixes, 98.21% | `TODO-the-clock.md` holds it whole |
+| ~~the ledger~~ | **removed from the line 2026-09-09** — retraction has no measured customer, replay needs a decision of its own | done: 11,433 of 11,641 superseded nodes are exact prefixes, 98.21% | `TODO.md`, "The clock" holds it whole |
 | **v0.3.0** | **the talks-about layer** — blocks to concepts, drafted above | the none-of-these rate on a lived-in base, and the cost per run | the naming/equivalence layer, which is unscheduled rather than cancelled |
-| **after v0.3.0** | the storage revamp — `TODO-storage-revamp.md` | duplicate bytes as a fraction of `storage/` | — |
+| **after v0.3.0** | the storage revamp — `TODO.md`, "The storage revamp" | duplicate bytes as a fraction of `storage/` | — |
 
 **The storage revamp is deliberately not next**, and the reasoning is in
-`TODO-storage-revamp.md` with its measurements. Short form: v0.2.15 makes
+`TODO.md`, "The storage revamp" with its measurements. Short form: v0.2.15 makes
 re-ingestion routine and so makes storage grow by a whole file each time, but
 that cost is **disk rather than correctness** — every byte is still there, twice,
 and `blob.bytes_sha256` makes the duplicates findable by query rather than by

@@ -262,14 +262,14 @@ the repository, several from `CLAUDE.md`, `DEVELOPMENT.md`, `docs/` and the
 suites:
 
 ```
-TODO-storage-revamp.md        8 referring files
-TODO-code-review.md           6
-TODO-multiple-text-blocks.md  6
-TODO-the-clock.md             6
-TODO-equality-layers.md       5
-TODO-price-table.md           3
-TODO-ai-call-audit.md         2
-TODO-pandoc-ast-for-notes.md  1
+TODO.md, "The storage revamp"        8 referring files
+TODO.md, "The code review after v0.3.0"           6
+TODO.md, "More than one delegated fragment"  6
+TODO.md, "The clock"             6
+TODO.md, "Equality layers"       5
+TODO.md, "The cost estimate"           3
+TODO.md, "Every AI call, audited"         2
+TODO.md, "One document digestor"  1
 ```
 
 **Step 1 is done (2026-12-11).** `tests/test_manpage.py` now scans every
@@ -295,8 +295,8 @@ here rather than quietly dropped.**
   shipped" is not the test; **"nothing live depends on it" is.**
 - **Only one of the three unreferenced files was spent.** Being referenced by
   nothing is not the same as being finished.
-  `TODO-citations-in-transcripts.md` opens "Not scheduled. A decision, not a
-  task… it gets worse every week", and `TODO-tool-output-as-context.md` opens
+  `TODO.md`, "Citations in tool output" opens "Not scheduled. A decision, not a
+  task… it gets worse every week", and `TODO.md`, "Tool output through compost" opens
   "Not scheduled… before anyone builds it". Both are live and unbuilt, and
   both stay. `TODO-v0.3.0-readiness.md` was the spent one — its own first
   paragraph says "SUPERSEDED IN ITS CONCLUSION" — and it is retired as of
@@ -1233,3 +1233,1503 @@ schema needed, `MAP` not `STRUCT`, and `columns=` unnecessary; and the SQL-versu
 - **Promises and placeholders for async multi-agent work.** The
   `unresolved_citation` node is the first instance of "something will be here";
   the general form needs a real async use case to design against.
+
+## Folded in from the `TODO-*.md` files
+
+**2026-12-11.** Ten files at the repository root became the ten sections
+below, unedited apart from heading depth. They were eleven files and 1,556
+lines of planning material that nothing indexed, and nine of them were
+referenced from elsewhere — one from eight different files — so the sprawl was
+load-bearing as well as untidy.
+
+**The old names are gone on purpose.** `TODO-` in a filename is *status*, and
+status in a name means renaming on every status change, which breaks every
+reference that ever pointed at it — the same reason `graph/` filenames carry
+no meaning and storage names are minted guids. Each section is named for its
+**subject** instead. `docs/retired.md` maps every old filename to its section,
+so a reference written before today still resolves.
+
+## Every AI call, audited
+
+*Was `TODO.md`, "Every AI call, audited", folded in 2026-12-11. Originally titled "TODO — every AI call in this project, audited".*
+
+**Written 2026-09-11, at the human's request, before v0.3.0 adds the first
+deliberate one.** Their standing position: LLM API calls were declined on more
+than one occasion, and an unplanned one added for convenience is exactly the
+kind of thing that stops this tool being minimal. This file is the audit so
+that the v0.3.0 call is *the first*, by decision rather than by accident, and
+so the rest can be deleted or kept on purpose.
+
+---
+
+### The headline: `src/` makes no AI calls at all
+
+**Every `subprocess.run` in `src/` is pandoc or graphviz. There are four, and
+that is the complete list:**
+
+| file | call |
+|---|---|
+| `src/markdown.py:56` | pandoc, the reader |
+| `src/views.py:347` | pandoc, the writer |
+| `src/draw.py:163` | graphviz `-V` |
+| `src/draw.py:228` | graphviz `-Tsvg` |
+
+No network call, no API key, no model name, nowhere in the tool. **The ten
+subcommands cannot reach an LLM.** `compost digest`, `check`, `layer`,
+`render`, `lookup`, `serve`, `draw`, `ls`, `init` and `version` are all pandoc,
+graphviz and the standard library.
+
+### The three places AI appears anyway
+
+#### 1. `tools/loop.py` — a real `claude --print` call
+
+```python
+r = subprocess.run(["claude", "--print", "--output-format", "json"], ...)   # :107
+```
+
+**What it is.** One round of the `nvim → compost → claude → compost` loop,
+turned into an importable function. Its own docstring is explicit that it is
+*"Not a subcommand and will not become one"*.
+
+**How exposed it is.** `run_round(st, note_text, ask=_ask_claude, …)` takes the
+call as an **injectable parameter**, and `tests/test_loop.py` supplies a canned
+envelope instead — *"digesting a round should not cost an API call every run"*.
+So the suites never call it, and a caller can substitute anything.
+
+**Status: not part of `compost`.** It is in `tools/`, which
+`pyproject.toml` deliberately excludes from the package — *"tools/ stays out of
+this list on purpose; it is dev material, reachable from a checkout, and never
+shipped"*. It cannot be invoked through the CLI: `loop` is not in `src/cli.py`.
+
+**Decision needed:** keep as dev material, or delete. It is the closest thing
+to a precedent for the v0.3.0 seam and the injectable shape is worth copying —
+but it hardcodes `claude`, which is precisely what v0.3.0 must not do.
+
+#### 2. `tests/clean-room.sh` — asks a fresh Claude what it can work out
+
+```bash
+step "a fresh Claude, given only CLAUDE.md"                  # :221
+if ! command -v claude >/dev/null; then …                    # :223
+```
+
+**What it is.** The gate's last step gives a clean clone to a fresh Claude with
+only `CLAUDE.md` and checks whether the document alone explains how to fetch
+the corpus and read the tier line. Its comment: *"the one failure this script
+cannot otherwise catch"* — documentation drift that every local reader is
+immune to because they already know.
+
+**How exposed it is.** Opt-in behind `--with-agent`, skipped when `claude` is
+not on PATH, and it **tests the documentation, not the tool**. It writes
+nothing into any base.
+
+**Status: a test of prose, not a feature.** Recommend keeping, and it is worth
+noting it is the only AI call in the project with a stated reason nothing else
+can serve.
+
+#### 3. `src/routes.py` — `claude-code-response` **reads** output, never calls
+
+`grep subprocess src/routes.py` finds **one comment and no call.** The route
+ingests a `{responds_to, follows?, envelope}` wrapper around what `claude
+--print --output-format json` produced *somewhere else*, by someone else, into
+a file. That is ingestion of an artifact, the same as digesting a transcript.
+
+**Status: not an AI call.** It parses bytes. Listed here only because grepping
+for "claude" finds it and a future audit should not have to re-derive that.
+
+### What this means for v0.3.0
+
+**The claim "this is the first LLM API call in compost" is true**, and now
+checkable: `src/` contains none, and the two that exist are a dev script
+outside the package and a documentation test. Nothing in the shipped tool has
+ever called a model.
+
+So v0.3.0 is genuinely the first, and the constraints the human set apply
+cleanly:
+
+- **Not Claude Code.** A layer that only builds inside Claude Code means the
+  base can only be built by someone with Claude Code, and the result cannot be
+  reproduced or audited later. `tools/loop.py`'s hardcoded `claude` is the
+  anti-pattern, in the repo, to point at.
+- **One seam**, the way `src/markdown.py` is the one pandoc seam and `READER`
+  is defined exactly once. A test should assert the model name and endpoint are
+  defined once, the same way `test_extras` greps for `READER`.
+- **The suites must never make a network call.** `tools/loop.py`'s injectable
+  `ask=` is the shape that already works here.
+- **No API key in the graph, in `storage/`, or in git.**
+
+### The deeper reason this matters, beyond minimalism
+
+**An LLM judgement is the first input to this graph that cannot be recomputed
+from bytes.** Everything until now is deterministic: the round-trip is an
+acceptance test *because* `records_to_ast(ast_to_records(ast))` can be re-run
+and compared. Run a classifier twice and it may produce different edges.
+
+That is the third instance of one shape this project keeps meeting — a fact the
+records cannot recompute — after the missing semantic clock
+(`TODO.md`, "The clock") and `design-naming.md`'s `scheme`. The answer that worked
+both times applies again: **if it cannot be recomputed, the record must carry
+enough to explain it.** Model id, prompt version, the concept-map revision it
+ran against, and the run itself as a node.
+
+That is not bureaucracy — it is what makes *aerating the compost* possible:
+open it, read it, point at the exact place, ask for a fix.
+
+## Citations in tool output
+
+*Was `TODO.md`, "Citations in tool output", folded in 2026-12-11. Originally titled "TODO — do we parse tool output for citations?".*
+
+**Not scheduled. A decision, not a task.** Measured 2026-09-08 against the real
+base. Nothing here is urgent while the base is small; it gets worse every week.
+
+---
+
+### The situation
+
+The human writes their replies in nvim. Often they do not paste the reply into
+the conversation — they save it to a file and give the agent the filename. The
+agent reads it with `Read`, and the file's text comes back as a `tool_result`.
+
+`src/session.py` keeps tool output **verbatim and unparsed**, on purpose: it is
+terminal text, not prose, and parsing it invents structure that was never there
+— 60 real tool outputs produce a `Header`, a `BulletList` and a `Div`, and a
+table of numbers splits into three blocks on indentation alone.
+
+`compost layer citation` reads **`Link` nodes**. `CLAUDE.md`: *"Never scan raw
+file text for citations. A citation is a `Link` node, and reading the parsed
+content is what makes 'handles inside code blocks are not citations' true by
+construction."* That rule was violated three times under the old text-based
+syntax and cost something every time.
+
+So a citation that arrives as tool output is never parsed, never becomes a
+`Link`, and is invisible to the citation layer. **Both rules are right and the
+result is wrong.**
+
+### What it costs, measured
+
+Across the whole base, 35 distinct citations exist and **one** of them is a
+parsed `Link`:
+
+| where the citation actually arrives | distinct guids |
+|---|---|
+| `tool_result` on an **envelope** turn — an agent read the file | **33** |
+| `text` on a **human** turn — pasted directly | **1** |
+| `tool_use` input (`Bash`, `Write`) | 2 |
+
+`cites` edges in the base: **206, every one of them from the v0.1 `kg-8hex`
+migration.** Not one edge from a citation the human wrote.
+
+### The answer that looks right and is not
+
+*"Digest the notes file with `--as=notes` and the citations become real
+`Link`s."* No: **those citations are about the conversation, not about the
+note.** The file is a workflow prop standing in for a turn — it exists only
+because the helper that pipes a rendered answer back into the conversation has
+not been written. Digesting it as a document would attach every citation to the
+wrong thing and record a relationship that never existed.
+
+Worth stating because it was proposed and it is plausible.
+
+### The decision
+
+**Do we parse some of a transcript's verbatim text for citations, and if so
+which parts?** Candidates, narrowest first:
+
+1. `tool_result` from a **`Read` of a markdown file** — the exact shape the
+   human's workflow produces.
+2. Any `tool_result` whose content parses as markdown.
+3. `tool_use` **input** as well — `Write` and `Bash` heredocs carry citations
+   too, measured at 2.
+4. Everything verbatim in a transcript.
+
+#### For
+
+- **It is where the citations are.** 33 of 35. Any answer that does not reach
+  tool output recovers almost nothing.
+- **The information is already stored.** Nothing needs re-ingesting; this is a
+  layer over records that exist. It can be built, run, and deleted, and
+  rerunning it is free.
+- **It need not touch the importer.** A *layer* can parse what a view would
+  parse, mint `cites` edges, and leave the `tooloutput` node exactly as it is.
+  That keeps *digest everything, filter at query time* intact — the parsing is
+  a query-time decision, which is the side of the line this project already
+  says is free and reversible.
+
+#### Against
+
+- **It reintroduces text scanning.** The rule exists because handles inside
+  code fences became citations three times. Tool output is *full* of code
+  fences — it is mostly `cat`, `grep` and diff output.
+- **A citation quoted is not a citation made.** An agent that `cat`s a file
+  containing citations would mint edges asserting *the agent* cited them. The
+  same text can appear in a diff, a backup, a `grep -n` hit, and a heredoc that
+  writes it somewhere else — potentially four edges for one act of citing.
+- **Attribution is already known to be subtle here.** A `user` line carrying
+  only a tool result is an *envelope*, not a person. All 33 arrive on envelope
+  turns, so the naive reading attributes the human's citation to the harness.
+
+#### Risks
+
+- **Duplicates that accumulate.** Principle 10 says duplicates accumulate on
+  purpose and nothing is deduplicated. A layer that mints an edge per textual
+  occurrence would multiply one citation into many, and there is no inverse
+  except deleting the file the run wrote.
+- **Silent wrongness.** A wrong `cites` edge looks exactly like a right one.
+  `check` cannot tell them apart; it verifies structure, not intent.
+
+### The alternative that removes the question
+
+**Build the turn-piping helper.** If the human's reply reaches the conversation
+as a real turn — the thing `docs/roadmap.md`'s conversation loop already
+describes — the citation is parsed as prose, becomes a `Link`, and every rule
+stays as it is. That is the *cause*; parsing tool output is treating the
+symptom.
+
+It is also not built, and the workaround has been running for months.
+
+### What would decide it
+
+- Count, in the base, how many of the 61 `tool_result` occurrences are the
+  human's own answer versus a quote, a diff, or a re-read of the same file. If
+  most are duplicates of one act, option 1 is worth little and the helper is the
+  answer.
+- Ask whether an edge minted from tool output should carry a different `by`
+  value — `--by=tool-output-scan` rather than `uuid-link` — so the weaker
+  provenance is visible in the record rather than assumed away.
+- Decide whether this is a **layer** (rebuildable, deletable, no importer
+  change) or an **importer** change. The first is reversible and the second is
+  not; there is no reason yet for the second.
+
+## The code review after v0.3.0
+
+*Was `TODO.md`, "The code review after v0.3.0", folded in 2026-12-11. Originally titled "TODO — a code review, after v0.3.0".*
+
+**Not scheduled inside the current window.** After v0.3.0 ships, run one or more
+Opus agents over this codebase looking for weaknesses of the kind recorded
+below. This file is the **blueprint**: not a list of bugs, but a worked example
+of the *class* of mistake to hunt for.
+
+---
+
+### The incident this exists to generalise
+
+**Found 2026-09-03.** `docs/record-grammar.md` — a **markdown document** — is the
+source of truth for what a valid record is. `tests/test_grammar.py` discovers
+that grammar by **scraping prose with regexes**:
+
+```python
+body = text.split("## 3. Node types", 1)[1].split("\n## 4.", 1)[0]
+for line in body.splitlines():
+    if not line.startswith("|"): continue
+    ...re.findall(r"`([^`]+)`", cells[1])
+```
+
+It splits on a **literal heading string**, parses **markdown table pipes**, and
+extracts field names from **backtick spans**.
+
+#### Why it is bad
+
+**The records are JSON.** There is a standard, mature way to define and validate
+a JSON document's shape, and this invented a worse one — a hand-rolled parser
+over a prose format that was never designed to be parsed. *This would earn an F
+in a first software-engineering course, and it shipped here because each step
+looked reasonable on its own.*
+
+**It fails silently, in the most dangerous direction.** Rename `## 3. Node
+types` and the test does not error — it finds fewer types and quietly asserts
+less. A test that weakens without failing is worse than no test, because the
+board stays green.
+
+**It was about to be broken by unrelated work.** The v0.2.11 docs revamp
+restructures `docs/`. Renaming that heading is exactly what a revamp does.
+
+**The gap was invisible from both ends.** The document looked authoritative
+because a test checked it. The test looked rigorous because it checked a
+document. Neither was wrong on its own.
+
+#### Why it survived so long
+
+Because the *other* half was genuinely good. The suite checks coverage **in both
+directions** — the grammar may not name a type the base never produces, and the
+base may not produce one the grammar does not name. That is a real and unusual
+property, and it made the whole suite look sound. **A strong idea can carry a
+weak implementation past review.**
+
+#### The fix, scheduled as v0.2.12
+
+A JSON Schema becomes the source of truth for record shape; `check()` keeps the
+graph-level invariants no schema can express; the coverage tests survive and
+read structured data instead of scraping tables; the prose keeps the reasons.
+
+---
+
+### The blueprint: what to hunt for
+
+Each of these is generalised from the incident above.
+
+1. **Where is a standard solved problem solved by hand?** Parsing, validating,
+   serialising, diffing, hashing, sorting. Ask of every hand-rolled parser: what
+   is the format, and does it have a standard tool?
+
+2. **Which tests can weaken without failing?** Anything that discovers what to
+   assert by searching, globbing, splitting on a literal, or matching a regex
+   over content it does not own. A test whose assertion count is derived from
+   data can quietly assert nothing. **Ask every test: what makes it fail if it
+   stops testing anything?**
+
+   **Confirmed twice, in consecutive releases — this is a pattern, not an
+   accident.** Two suites hardcoded their own denominator:
+
+   | suite | said | actually ran | found |
+   |---|---|---|---|
+   | `tests/test_manpage.py` | `total = 6` | 6, then 8 after two were added | v0.2.11 |
+   | `tests/test_grammar.py` | `total = 7` | **8** | v0.2.12 |
+
+   The second was already wrong when it was found: eight checks ran and the
+   board reported seven. **A hardcoded denominator cannot notice a check being
+   skipped, deleted, or never reached** — it reports the number the author
+   believed, forever. `test_grammar`'s was wrong for at least one release and
+   nothing said so, because the only thing that would say so is the number
+   itself.
+
+   **A third instance, found 2026-09-07 and outside the suites entirely.**
+   `CLAUDE.md` said *"twenty-one suites"* while `tests/run.sh` ran twenty-two;
+   v0.2.13 added `test_mapping_totality.py` and the sentence describing the
+   board did not move. The clean-room gate reads that very line — it asserts
+   `CLAUDE.md` still names the runner — and printed the wrong number in its own
+   passing output without noticing, because it checks that the command is named
+   and never that the count is right. So the pattern is not confined to test
+   summaries: **any number in prose that describes something countable in the
+   repository is the same defect**, and the gate quoting it is not the same as
+   the gate checking it.
+
+   Both suites now compute from the checks that actually ran. **Grep every suite
+   for a literal total, a hardcoded count in a summary line, or an assertion
+   count written as a number rather than derived — then grep the prose for
+   counts of files, suites, subcommands, invariants and principles.** Then ask the harder version: which
+   suites *silently skip* under some condition — a missing corpus, an absent
+   binary, an import guard — and does the board say so?
+
+2b. **Which checks silently test something other than what they name?**
+   *Found 2026-09-08.* `tests/clean-room.sh` starts `compost serve`, sleeps 2,
+   and curls `127.0.0.1:7373`. If anything is already on that port — a
+   week-old `compost serve` the human forgot, in the instance that found this —
+   the gate's own server never binds, and the curl tests **the squatter**. It
+   reported `FAIL serve answers` for a release that had not touched `serve`,
+   while `responses are not cacheable` passed against the same stranger.
+
+   This is item 2's shape at the level of a *harness* rather than a count: the
+   check ran, produced a verdict, and the verdict was about the wrong thing.
+   Ask of every check that reaches outside the process — a port, a temp dir, a
+   PATH lookup, an env var — **what happens when it is already occupied?**
+   Failing loudly with "port 7373 is in use" is the cheap fix; binding to an
+   ephemeral port is the real one.
+
+3. **Which documents are load-bearing for code?** A prose file a program parses
+   is a schema without a schema's guarantees. Find every `open(...md)` and every
+   split on a heading.
+
+4. **Where is a good idea protecting a bad implementation?** The two-direction
+   coverage check hid the scraping for months. Look for genuinely clever
+   properties and check the machinery underneath them separately.
+
+5. **Which invariants are enforced by attention rather than by a program?**
+   `docs/compost.md` lists fifteen principles and twelve invariants — only the
+   twelve are checked. For each of the fifteen, ask whether it *could* be
+   checked cheaply, and why it is not. (The count in this very item was stale
+   for two releases, which is item 2 again.)
+
+6. **What is asserted by a comment?** Claims in docstrings and comments that no
+   test holds. Several have already been found false: `views.py` claiming
+   handles were 8 characters, `CLAUDE.md` claiming the repo has no `.compost/`,
+   the roadmap claiming human turns had a coloured border when the selector
+   matched nothing.
+
+7. **Which numbers in documentation were measured, and when?** This project
+   labels measurements. Re-run them. The `roadmap.md` note that three claims
+   *"had already been wrong because they were argued from constructed samples"*
+   is the standing warning.
+
+8. **Where does a silent failure look like a success?** A dead CSS selector, a
+   grep that matches a comment, a `--sort` that is lexical when it should be
+   version-ordered, an empty result treated as a clean result.
+
+### How to run it
+
+Independent agents that know nothing of each other's findings, so agreement
+between them means something. Triage into three buckets: **fix now**, **record
+as a known cost**, **wrong, and here is why**. The third bucket matters most —
+a review that is never wrong was not looking hard enough.
+
+### When this is done
+
+Delete this file, or replace it with what the review found.
+
+## Equality layers
+
+*Was `TODO.md`, "Equality layers", folded in 2026-12-11. Originally titled "TODO — equality layers: which sameness, and for whom".*
+
+**Not scheduled. Input for v0.3.0 and after.** `record_hash` and
+`record_subtree_hash` answer *is this the same record*. They deliberately do not
+answer *is this the same thing I mean*. This file is the catalogue of the second
+question — where the record hash is too selective, by how much, and what a layer
+that fixes it would have to ignore.
+
+Nothing here is a decision. It is the material for designing a layer builder.
+
+**As of 2026-09-06 the design that reads this file is `docs/design-naming.md`**,
+and it settles §4's emit question and three of §5's five. Where the two disagree
+about a measurement, that document is later and measured on two bases rather than
+one — §3.2 and §3.6 below are annotated with what it found.
+
+**A `§` here is this file. A `DN:§` is `docs/design-naming.md`**, which numbers
+its own §3, §4 and §5 on the same subject, so an untagged number would be
+ambiguous rather than merely terse.
+
+---
+
+### 1. The picture, and it is a physics picture
+
+A node is a particle and its params are its **observables**. Two particles are
+the same when every observable you chose to measure agrees; distinguishability
+is not a property of the particles alone but of the measurement.
+
+That framing is exact enough to be useful, and it carries three things over:
+
+**Species first.** A `Header` and a `Para` are never the same, however their
+params compare, the way an electron and a muon are never the same however you
+measure them. `type` is in every hash for that reason.
+
+**Intrinsic and extrinsic.** Physics distinguishes what a particle *is* — mass,
+charge, spin — from where it happens to be. Our params mix both, and every
+design mistake in this project's hashing has been an extrinsic quantity smuggled
+into an intrinsic hash:
+
+| smuggled | extrinsic to | cost, measured |
+|---|---|---|
+| `lines` on `session` | the tree, not the conversation | alignment prefix 0 of 2,306 |
+| `attr[0]` on `Header` | position among siblings (`notes-1`, `notes-2`) | 6 of 1,546 headings |
+| `signature` on `thinking` | the generation event, not the text | 491 blocks, 1 distinct text |
+| `tool_use_id` | the join, not the command | 900 blocks, 897 distinct commands |
+
+**The guid is a label, and labels are classical.** In physics, attaching a name
+to each of N identical particles is what Maxwell–Boltzmann statistics does, and
+for genuinely identical particles it is *wrong* — it overcounts microstates by
+N!. Bose–Einstein and Fermi–Dirac get it right by refusing the labels.
+
+compost is deliberately classical. Every node keeps its label, always. That is
+not a claim that the nodes are distinguishable in any deeper sense — it is a
+refusal to decide at storage time. **Because the labels are never discarded, any
+statistics can be computed later; if we had merged at write time, no statistics
+could be recovered.** That is the same argument as *filter at query time, never
+at import*, arriving from another direction.
+
+### 2. You were right: only false negatives — and here is why
+
+The guess was *"since we have a guid we can only have false negatives."* True,
+but the guid is not the reason. Two other things are.
+
+**Total mapping is what buys it.** If the mapping drops nothing, then two
+records being equal implies their source objects were equal. So for any notion
+of sameness *coarser* than byte-identity of the source — every notion anyone
+actually wants — record equality implies true equality. The hash can fail to
+notice a sameness; it can never invent one.
+
+Note what that means historically: before totality, this was **false**. The 491
+empty `thinking` nodes had equal records and *unequal* sources, because
+`signature` was discarded. That was a real false positive, sitting in the base
+for four minor versions.
+
+**The fold is what makes it true for containers.** A `BulletList` has no params:
+its whole substance is its children, which live in other nodes. So
+`record_hash` alone does *not* determine a container's source object — all 417
+`BulletList`s in the corpus share one hash. `record_subtree_hash` does, because
+it folds the children in. The precise statement is:
+
+> Given total mapping, **`record_subtree_hash` equality implies the source
+> subtrees were identical.** Hence, for any coarser notion of sameness, the fold
+> yields false negatives only.
+
+That is the third independent reason the fold ships in v0.2.13, and the
+strongest one.
+
+**And every false negative is recoverable**, because the records are immutable
+and the labels are kept. A layer that got it wrong is re-run; nothing was lost.
+This is the asymmetry the whole design leans on: a merge is irreversible, a
+split is not.
+
+### 3. The catalogue
+
+Each case: what is over-selective, the measurement, and who wants it coarsened.
+
+#### 3.1 The generation nonce — `thinking.signature`
+491 blocks, 491 distinct signatures, **1 distinct text** (all empty). A layer
+ignoring `signature` collapses them to one class. Wanted by: *"show me the
+distinct reasoning in this base"*. Not wanted by: anything that cites, because
+each marker sits at a different point in a different conversation.
+
+#### 3.2 The join key — `tool_use_id` on `toolcall` and `tooloutput`
+900 calls → **897 distinct commands (3 repeat groups)**. 900 results → **808
+distinct outputs (42 repeat groups)**. Ignoring the id and, for the call,
+keeping `{name, input}`, answers *"how many times have I run this exact
+command"* and *"which commands always produce the same output"*. This is the
+most obviously useful layer in the catalogue and the cheapest to build.
+
+**Right conclusion, wrong denominator — and the correction is large.** Those
+counts are the *corpus*, where the layer merges **0.7%** of `toolcall` nodes. On
+a lived-in base of 42,072 nodes it merges **85.3%**, 2,370 calls into 1,288
+classes, largest class 11; `tooloutput` goes from 14.9% to 86.6%. A command
+vocabulary is small and fixed, so repetition grows with how much history a base
+holds and barely shows in seven transcripts. **The corpus is a sample of
+documents, not a sample of a working life**, and every merge rate in this file is
+a lower bound because of it. DN:§4.1.
+
+#### 3.3 The positional identifier — `Header.attr[0]`
+Pandoc generates a heading's id from its text and disambiguates repeats
+positionally: `notes`, `notes-1`, `notes-2`. **6 of 1,546 headings, in 2 of 518
+documents (0.4%).** Note the scope: pandoc numbers *within* one document, so two
+`# Braindump` headings in two different files already agree. The layer only
+matters for repeats inside one document, and it is a 0.4% effect — catalogued
+for completeness rather than urgency.
+
+#### 3.4 The storage event — `blob.imported_at`, `blob.stored_as`
+Both change on every import, so the same bytes imported twice give two blobs
+with different hashes. This is correct — they *are* two storage events — and the
+intrinsic quantity is already named and stored: `bytes_sha256`. The "same bytes"
+layer needs no design, only a query. Listed so nobody designs it twice.
+
+#### 3.5 The turn — everything except the subtree
+`record_hash` on a `turn` is unique for all 2,839 in the corpus, via `uuid`,
+`timestamp` and `log`. A turn's *value*, though, is essentially its children. The
+layer projects `{author}` plus `record_subtree_hash` and ignores the rest.
+Worth noting this is the one type where a careful hand-written whitelist gave a
+catastrophic answer — `{author}` alone merges all 2,839 into **three** classes,
+largest 1,779, one per author value — which is why it is a layer and not a param
+rule. (This said *two* until it was re-measured; `envelope` is an author too.)
+
+**And the projection as written merges nothing at all on the corpus** — 2,839
+turns, 2,839 classes. It needs a base with re-ingested history to have any
+effect, where it merges 83.9%. DN:§4.2.
+
+#### 3.6 Normalisation — measured, and it is nothing ✗ retired
+Two `Para` nodes differing only in trailing whitespace, or in a smart quote that
+one reader produced and another did not. This was called the classic equality
+layer and had **no measurement**. It has one now, over `Para` and `Plain`:
+whitespace collapsing merges **3 nodes in 12,841**, and Unicode NFC merges
+**exactly zero**, on both bases. pandoc's AST tokenises runs of whitespace and
+normalises the text before we ever see it, so the case was closed before it was
+written. **Delete this rather than schedule it.**
+
+**What the measurement found one rung up is worth building.** Going from the
+inline JSON to the *plain text* — dropping the markup, keeping the words —
+collapses **1,093 classes of 7,469** on the corpus and 354 of 5,571 on a working
+base, two orders of magnitude more than the case catalogued here. The projection
+is `records.plain_text()`, which already exists and is already used by `lookup`
+and the views, so this is the cheapest layer in the catalogue and it was not in
+it. **Hazard:** `plain_text` erases `Link`s, so a paragraph that cites and one
+that does not become equal under it; that layer must never be used to reason
+about citations. DN:§4.5.
+
+#### 3.7 The non-case — the same value in two documents
+Two `# Braindump` headings, two identical `Para`s in different notes: same
+`record_hash`, different guid. **This already works and needs no layer.** The
+hash says "same value", the guid says "different block", and both are true.
+Included to calibrate the others: not every collision is a problem.
+
+### 4. What a layer builder needs
+
+From the cases above, a layer is fully specified by four things:
+
+1. **A scope** — which node types it applies to. Sameness is per-species.
+2. **A projection** — the observables it keeps. Everything else is ignored.
+   Expressed over the record, not over the source, so it is recomputable.
+3. **Whether it folds** — does the projection include the children's classes?
+   §3.5 needs this; §3.2 does not.
+4. **What it emits** — an `equivalent_to` edge between members of a class, or a
+   class node each member points at. The second is O(n), the first O(n²) within
+   a class, and §3.1's class has 491 members.
+
+The last one is the only real design question, and it should be settled by
+measuring the largest class a plausible layer produces before choosing.
+
+**Settled: a class node, and it is an `alias`.** Measured — §3.1's class is 491
+members on the corpus and **1,382** on a working base, so the pairwise form is
+954,271 edges for that one class against 1,382 `names` edges. The class node
+needs no new type either: `alias {value, scheme}` is already a name that leads to
+a node, `names` is already the edge, and `lookup` already resolves it.
+DN:§5.1 and DN:§5.3.
+
+### 5. Open
+
+1. **Is a layer's projection declared in the schema, or passed on the command
+   line?** `compost layer citation --by=uuid-link` already has the shape of an
+   answer.
+
+   **Sharpened, not closed.** It is no longer a convenience question: a class
+   alias stores the *name* of its projection and not the projected value — the
+   value is recoverable from any member — so `scheme` has to resolve to something
+   **executable**, or a class can be neither explained nor checked. Code first
+   (a `BUILDERS` entry), with the scheme name recorded in every alias from the
+   first release so a declarative form can be attached later. DN:§5.2 and
+   DN:§6.
+
+2. **Does a layer accumulate like `cites` does?** Re-running `layer citation`
+   accumulates on purpose. For equivalence classes that is probably wrong, and
+   "delete the file the run wrote" is the only inverse the design offers.
+
+   **It is fine, and needs no new mechanism.** Two runs mint two aliases with the
+   same `value`, which is exactly what two builds of the citation layer already
+   do, and `lookup` already prints every one rather than picking silently —
+   tested, `tests/test_lookup.py`, *"two aliases with one value both appear"*.
+
+3. **Can a layer be wrong in a way `check` catches?** Today `check` verifies
+   structure and would not notice an equivalence class containing two obviously
+   different things.
+
+   **Yes, and cheaply.** A class alias's `value` must equal
+   `scheme + ":" + sha256(canonical(projection(m)))` for *every* member `m` it
+   names. That recomputes from records alone — no source file, no importer
+   version — which is the same shape as `check()`'s eleventh assertion, and it
+   catches the one failure that matters, since a wrong merge is the irreversible
+   direction. DN:§5.4.
+
+4. **Does the physics parallel earn a place in the whitepaper**, or is it a
+   thinking aid that should stay in this file? It is genuinely load-bearing for
+   §2, which is a real theorem about the design. **Still open, still the human's
+   call.**
+
+## More than one delegated fragment
+
+*Was `TODO.md`, "More than one delegated fragment", folded in 2026-12-11. Originally titled "TODO — a turn with more than one delegated fragment".*
+
+**Postponed in v0.2.14, with a loud error in its place.** Measured: this occurs
+**0 times in 2,839 corpus turns**, so the error cannot fire on any material this
+project has. When it does fire, that is the signal to build what is below.
+
+---
+
+### The context
+
+v0.2.14 makes the digestion delegating: a turn's markdown prose is handed to the
+markdown digestor, which produces a `document` root that the turn reaches by a
+`delegates_to` edge, with the input stored as a blob.
+
+That works cleanly when a turn has **exactly one** text block, because there is
+one fragment, one blob, one document, one edge. Two facts make that the only
+case that has ever occurred:
+
+| across 2,839 corpus turns | count |
+|---|---|
+| turns mixing prose with non-prose children | **0** (0.0%) |
+| turns carrying more than one text block | **0** (0.0%) |
+
+### What is missing
+
+The Claude Code transcript format permits `message.content` to hold several
+`text` blocks, interleaved with `tool_use`, `thinking` and `tool_result`. A turn
+like that has **several** delegated fragments, and v0.2.14 has no way to say
+which produced blocks came from which input:
+
+- several `delegates_to` edges from one turn, and nothing ordering them against
+  the turn's other children;
+- reconstruction — `records_to_session` is safe, since it reads
+  `params["log"]`, but any view rebuilding a turn in reading order needs to
+  interleave two delegated documents with the toolcalls between them;
+- and the migration case: an existing base's turn with mixed children cannot be
+  partitioned without re-parsing, which is the one thing the migration is
+  designed to avoid.
+
+### Why it was postponed
+
+**v0.2.14 is already a detour.** It exists to stop `session.py` reimplementing
+the text digestor; the tree-shape change is a consequence, not the goal. Adding
+ordered multi-fragment delegation would roughly double it, to serve a case with
+**no instances**.
+
+The measurement is what makes this a defensible postponement rather than a
+guess. Zero in 2,839 is not zero forever — the format allows it, and a future
+harness version may well produce it — but building for it now would be
+designing from imagination, which this project has decided against repeatedly.
+
+### What is there instead
+
+`src/session.py` raises immediately, naming this file, when it sees a turn with
+more than one text block or with prose and non-prose children mixed. It does not
+skip, warn, or guess: a silent partial import is the failure mode
+`digest everything` exists to prevent, and a base built from a guess would be
+wrong in a way nothing could detect afterwards.
+
+**The cost of the guard is that `digest` refuses a transcript it would have
+accepted before v0.2.14** — accepted by splicing every prose block flatly into
+the turn, which is the very structure this release replaces. Refusing is the
+honest option, and softening it to a warning is one line if the error turns out
+to fire on real material.
+
+### What would decide it
+
+- The error firing. That is the whole point of it being an error.
+- Or a count: re-run the two measurements above over a fresh corpus fetch and
+  over the human's own base. If either number leaves zero, this stops being
+  hypothetical.
+
+## One document digestor
+
+*Was `TODO.md`, "One document digestor", folded in 2026-12-11. Originally titled "TODO — one document digestor, and the pandoc AST as a stored artifact".*
+
+**Postponed until after v0.3.0, by the human's own sequencing.** Two changes that
+look separate and are not: storing the pandoc AST beside the text, and deleting
+the `notes` route in favour of a document digestor that always produces AST.
+
+---
+
+### The observation
+
+`notes` and `pandoc-ast` are almost the same route. One reads markdown and hands
+pandoc's JSON to `ast_to_records`; the other is handed the JSON directly. The
+only real difference is a `subprocess` call:
+
+```
+notes:       file → pandoc → AST → ast_to_records → records
+pandoc-ast:  file →           AST → ast_to_records → records
+```
+
+`notes` is `pandoc-ast` with a conversion step in front. The human has wanted to
+collapse them "for a long time": **one document digestor that always produces a
+pandoc AST**, with the input format — markdown, LaTeX, HTML, a webpage —
+becoming an argument to the conversion rather than a separate route.
+
+### What would be stored
+
+Both, and this is the part that matters:
+
+- **the original text**, exactly as it arrived, which is what `storage/` holds
+  today;
+- **the pandoc AST it produced**, as its own stored artifact.
+
+The AST is stored because it is *the deterministic function's output*, and
+keeping it is what lets a later pass answer *"have we seen this semantically
+distinct byte-stream before"* without re-running the conversion — and without
+trusting that the conversion is still the same function it was. That is the
+human's Skolemization argument, and it is the same reason `derived_from` is
+asserted rather than recomputed.
+
+### The factual correction this file exists to record
+
+> *"Also lets save the pandoc ast — this is a jsonl file just as the claude code
+> transcript so we can save each json one by one"*
+
+**It is not.** `pandoc -t json` emits **one JSON object** with a `blocks` array,
+not JSON Lines. There are no lines to slice.
+
+This matters because the transcript plan and the document plan look parallel and
+are not. Slicing a transcript means storing one JSON per line, which the file
+already has. Slicing a document means **walking the `blocks` array** — which is
+exactly what `ast_to_records` already does into the graph. So the question for
+documents is not *"how do we slice it"* but *"is a stored AST anything more than
+the graph already is?"*, and that has not been answered.
+
+A defensible answer: the stored AST is the **input to the graph**, and the graph
+is an interpretation that may improve — the same relationship `storage/` already
+has with everything else. Under that reading it should be stored whole, one
+artifact per conversion, not sliced at all.
+
+### Why it waits
+
+- **It is a storage change**, and `TODO.md`, "The storage revamp" argues storage waits
+  until after v0.3.0 because its consumer is the semantic layer. Same reasoning,
+  same slot.
+- **It is entangled with route deletion.** Storing the AST for `notes` while
+  `notes` still exists as a separate route builds the thing twice.
+- **v0.2.15 is not the place.** Doing it inside the AoTA release would mean two
+  structural changes measured against each other, which is how a regression
+  hides.
+
+### What would decide the shape
+
+- **Does anything actually read a stored AST?** If the graph is always the
+  answer, storing the AST is insurance rather than a feature — worth having, but
+  it should be called that.
+- **Measure the inflation.** 629 documents produced 19.2 MB of stored text. What
+  do their ASTs weigh? A pandoc AST is typically several times its source. That
+  number decides whether "store both" is cheap or doubles the base.
+- **Which conversions are deterministic enough to be worth storing as
+  functions?** The pandoc pin exists because they are not, quite:
+  `environment.yml` pins `pandoc=3.11` exactly *because* a floor let the
+  toolchain move under a measurement. A stored AST is only evidence if the
+  version that produced it is recorded beside it.
+- **What happens to `--as=notes` in the man page and every fixture?** The route
+  names are in `tests/`, `docs/man-compost.md`, the schema's `route` params and
+  every existing base. Deleting a route is a vocabulary change with a migration
+  behind it.
+
+## The cost estimate
+
+*Was `TODO.md`, "The cost estimate", folded in 2026-12-11. Originally titled "TODO — the cost estimate, and what is left of it".*
+
+**Mostly done.** A cost estimate is a token count times a price. Both were
+wrong when v0.3.0 shipped; both were measured and fixed on 2026-09-22. What is
+left is a trigger, not a task.
+
+---
+
+### What was wrong, and what it is now
+
+| | v0.3.0 | now |
+|---|---|---|
+| price | hardcoded `PRICE_TABLE`, stale within five days (deepseek 0.26 → 0.32, 23%) | fetched live by `llm.Connection` at construction |
+| token count | `len(text) / 4`, error changing **sign** with the material | BPE pre-token count × 1.055 |
+
+Both are in `docs/decisions.md`: "Prices are fetched, not tabled" and the
+tokeniser measurements below.
+
+### The token estimator, measured
+
+`len/4` was not merely imprecise — its error changed sign with the material,
+which is why no divisor fixes it:
+
+| material | implied chars/token | `len/4` error |
+|---|---|---|
+| prose-only corpus documents | 3.64 | **−9.0%** |
+| mixed prose and code | 4.20 | **+5.0%** |
+
+Refitting the divisor to 3.64 made the second sample **worse**, at +15.4% — a
+clean demonstration of fitting to the last thing measured.
+
+Counting BPE **pre-tokens** — the split a GPT-family tokeniser performs before
+merging — and scaling once by 1.055 instead, on **held-out** material with the
+factor carried over unchanged:
+
+| estimator | aggregate | worst batch | spread |
+|---|---|---|---|
+| `len/4` | +4.7% | +6.7% | 8.9 pp |
+| pre-tokens ×1.055 | **−0.7%** | **−3.2%** | **3.5 pp** |
+
+The held-out check is the part that matters: it says the constant
+*generalises* rather than fits. A scale factor on a **stable** estimator
+transfers; one on an unstable estimator only describes the last sample.
+
+### Why there is no dependency
+
+`tiktoken` was measured and is **not better for this purpose**. It is an
+OpenAI BPE while the default model is Gemini, so it cannot be exact either —
+it sits at a stable −5.4%, with a 2.7 pp spread against the regex's 3.5.
+
+What it would cost:
+
+- **4.6 MB** installed (`tiktoken` 2.9 MB + `regex` 1.7 MB)
+- a vocabulary it **downloads on first use**: `cl100k_base` 1.6 MB raw / 0.7 MB
+  gzipped, `o200k_base` 3.4 MB / 1.6 MB
+- and that download **fails offline** — verified against a `socket.connect`
+  block proven live, a cold cache raises from
+  `openaipublic.blob.core.windows.net` — so a bare `pip install` would break
+  guarantee 2 on any clean machine
+
+Six lines of `re` get the same stability for none of that. `dependencies = []`
+stays true, and it stays true on the merits rather than by stubbornness.
+
+### Tokenizer endpoints: rejected, and for a different reason than prices
+
+Anthropic publishes `POST /v1/messages/count_tokens`; Google publishes
+`countTokens`. Both are exact and free. But unlike the price list there is **no
+single endpoint that answers for every model**, so honouring them means one
+integration per provider family inside a seam whose whole point is to be one.
+That is why prices could be fetched and token counts cannot.
+
+### The trigger
+
+**Revisit when an exact count starts mattering**, which it does not yet: a pass
+over the human's whole base is about $0.50, and ±4% of that is two cents. If
+runs ever get large enough that the estimate drives a decision, the options in
+order are (1) re-measure 1.055 on current material, (2) vendor a tokenizer
+vocabulary, (3) accept a provider count endpoint and the per-family
+integration it brings.
+
+**Re-measure before changing the constant.** Thirteen batches across two
+material types is enough to show the shape and not enough to pin a multiplier
+for all time.
+
+### Related
+
+- `docs/decisions.md`, "Prices are fetched, not tabled" — the price half, and
+  what guarantee 1 now means.
+- `docs/decisions.md`, "The classifying model" — the ground-truth sweep behind
+  the default model.
+
+## The storage revamp
+
+*Was `TODO.md`, "The storage revamp", folded in 2026-12-11. Originally titled "TODO — the storage revamp, and why it is not next".*
+
+**Postponed after v0.3.0, deliberately, with a trigger that can pull it
+forward.** Everything here was measured on 2026-09-09 against real material —
+629 of the human's own documents and the seven-transcript corpus — so the next
+person does not have to rediscover the size of the problem.
+
+---
+
+### The context
+
+`storage/` holds every digestor input under a freshly minted `GUID.EXT`, and
+never overwrites. That is principle 3 and it is not in question. What is in
+question is **what counts as an input** when the same artifact is ingested more
+than once.
+
+**v0.2.15 is the release that makes re-ingestion routine.** Before it, a
+re-ingest re-minted 71% of a transcript's nodes for nothing, which was
+discouragement enough. Delta ingest removes that cost from the *graph* — and
+removes the disincentive with it. Storage then grows by the whole file on every
+ingest, while the graph grows only by the delta.
+
+### What it costs, measured
+
+| | |
+|---|---|
+| duplication already sitting in a 629-document base | **100 files, 1.76 MB of 19.2 MB — 9.1%** |
+| whole documents that are byte-identical twins | 153 files in 54 groups |
+| one re-ingest of the 7-transcript corpus | **+10.8 MB**, of which ~7.7 MB is bytes already on disk |
+| ten re-ingests | +108 MB, graph growing only by the delta |
+
+**9.1% is not an emergency and the transcript number is not correctness.**
+Nothing is lost, nothing is wrong, and no answer the tool gives is affected. It
+is disk.
+
+### Why this one waits, when the mapping drops did not
+
+The drops v0.2.13 found were **unrecoverable**: a field not read at import is
+gone from every base built since, and no later pass can invent it. The citation
+guids were the same shape — once a base is discarded, what its citations pointed
+at cannot be reconstructed.
+
+**Storage duplication is the opposite.** Every byte is still there, twice.
+Collapsing duplicates later needs no information that is not on disk today, and
+`blob.bytes_sha256` is already on every blob node, so the duplicates are
+*findable* with a query rather than a migration. This is the most recoverable
+kind of waste this project has.
+
+And the design it serves does not exist yet. The slicing plan is explicitly
+**preparation for Skolemization** — for being able to say *"we have seen this
+semantically distinct byte-stream before"* — and the machinery that would use
+that answer is the semantic layer, which ships in v0.3.0. Designing the servant
+before the master is how a wrong criterion gets baked in. Every release in the
+v0.2.13–v0.2.14 window redrew the one after it; specifying storage three
+releases early would be designing from imagination, which this project has
+decided against repeatedly.
+
+### The trigger that pulls it forward
+
+Do not wait for a slot; watch a number. The duplication is measurable from any
+base with the standard library alone, because every blob carries its own hash:
+
+```python
+# duplicate bytes as a fraction of storage
+import json, glob, collections
+h = collections.Counter()
+for f in glob.glob("BASE/graph/*.jsonl"):
+    for l in open(f):
+        r = json.loads(l)
+        if r.get("type") == "blob":
+            h[r["params"]["bytes_sha256"]] += 1
+```
+
+**Bring it forward when duplicate bytes pass a quarter of `storage/`**, or when
+a single artifact has been re-ingested enough times that its blobs dominate. Ten
+re-ingests of the current transcripts would do it. Until then the cost is disk
+and the knowledge is written down here.
+
+### What the design would be, as far as it is settled
+
+Recorded so it is not re-derived from nothing:
+
+- **Use format knowledge rather than pretending to have none.** The rule *filter
+  only when disk or compute requires it* has the escape clause, and disk is what
+  requires it. A digestor author knows their format; Claude Code publishes a
+  JSON Schema for the transcript. **Get that schema before writing this.**
+- **Slice a `.jsonl` transcript into one stored JSON per line.** The graph
+  already knows the original filename, the order and the metadata, so the file
+  is reconstructible. A re-ingest then stores only the lines it has not seen.
+- **Measure the inflation first.** A 1,196-line transcript becomes 1,196 files.
+  Whether that is better than one 10 MB blob is an empirical question about the
+  filesystem, not an obvious win, and it has not been measured.
+- **A pandoc AST is not JSONL.** `pandoc -t json` emits **one** JSON object with
+  a `blocks` array. There are no lines to slice, so the transcript approach does
+  not transfer to documents — slicing a document means walking `blocks`, which
+  is what `ast_to_records` already does into the graph.
+- **Content-addressed lookup does not conflict with minted names.**
+  `docs/decisions.md` rejected deriving a *filename* from content. Using
+  `bytes_sha256` as an *index* to find what is already stored leaves names
+  minted and is compatible as written.
+
+### The questions a digestor author should have to answer
+
+The human's framing, worth keeping because it generalises past this problem:
+*"it can be expected that if somebody wants to import a new format they know
+enough about it to answer some structural questions."* Collecting those
+questions is itself a deliverable, and the list so far — drawn from what the
+three existing routes had to decide, usually late and under pressure:
+
+1. **What is one input?** A file, a line, an object inside a line? The transcript
+   answered "a line" only in v0.2.14, when delegation forced it.
+2. **What is the unit of change?** Whole-file replacement, an append at the tail,
+   or an edit anywhere. This is `mutability`, and v0.2.15 makes it explicit.
+3. **Can two ingests of this format be recognised as the same artifact, and
+   how?** A transcript can — `<sessionId>.jsonl` plus the `agent-` rule covers
+   18 of 18. A markdown file cannot, which is why `--updates` is a flag.
+4. **Which fields are per-instance rather than per-value?** `signature`, `id`,
+   `tool_use_id`, `uuid`, `timestamp`. Getting this wrong is what made 491 empty
+   `thinking` blocks hash identically for four minor versions.
+5. **What does the format's own spec guarantee?** Claude Code publishes a JSON
+   Schema for the transcript. **Get it before writing this release** — real-world
+   knowledge is not a violation of *digest everything*, it is what makes the
+   filtering decision an informed one rather than a guess.
+6. **What is deterministic, and can its output be stored as evidence?** See
+   `TODO.md`, "One document digestor": a stored artifact is only evidence if the
+   version of the function that produced it is recorded beside it, which is why
+   `environment.yml` pins `pandoc` exactly.
+
+### Also parked, and where
+
+- **`TODO.md`, "One document digestor"** — storing the AST beside the text, and
+  collapsing `notes` into a single document digestor. Same slot, same reasoning,
+  and it carries one correction this file depends on: **a pandoc AST is not
+  JSONL**, so the transcript slicing plan does not transfer to documents.
+- **`records.blob_of()` returns one blob** and an AoTA root will have several.
+  That one is *not* postponed — v0.2.15 has to answer it, because the append
+  creates it.
+
+### One thing this must not break
+
+`tools/export_citations.py` reads a base **with the standard library alone** — no
+compost, nothing imported from `src/` — and that is a deliberate proof that a
+base outlives the tool that wrote it. Any storage change has to keep that true.
+If the revamp makes a base unreadable without the program that wrote it, the
+revamp is wrong, however much disk it saves. Frozen bases in the notes repository
+are the test: `base-v0.2.13-2026-09-08/` must stay readable forever.
+
+## The clock
+
+*Was `TODO.md`, "The clock", folded in 2026-12-11. Originally titled "TODO — the clock, and the ledger that needs one".*
+
+**Not scheduled, and deliberately lifted out of the path to v0.3.0.** This is
+the former **v0.2.16, "the ledger"** — retraction, provenance, replay — taken
+out of the release line on 2026-09-09 and parked here whole. TA moves up into
+its number. Nothing in v0.3.0 depends on anything below; §"Why this is safe to
+remove" shows the check.
+
+**Why it is worth doing anyway, in the human's words: they want *time*.** Not
+retraction, which is what the planning agent kept weighting, and not
+provenance, which is nearly built already. **Replay** — being able to ask what
+the base looked like at some past moment, and get an answer. That is the
+feature. Everything else here is scaffolding around it, and the reason this
+file exists rather than a roadmap entry is that the scaffolding turns out to be
+one unsolved problem.
+
+---
+
+### The one problem: this project has no semantic clock
+
+Every record carries `created_at`, and the project has decided — repeatedly,
+deliberately, and in writing — that it **means nothing**. It is audit metadata:
+a note about when a byte was written, never a fact you may order two records
+by. `docs/design-0.3.0.md` §7 settles it, and `check()` enforces the
+consequence rather than the field.
+
+That decision has now been made **three separate times, each time under
+pressure, each time by declining to build the clock**:
+
+**1. PROV's ordering constraint — `derived_from`, v0.2.14.** Borrowing
+`prov:wasDerivedFrom` means honouring what PROV binds to it. Two of the three
+are enforced by `check()`'s twelfth assertion: derivation is irreflexive and
+acyclic. The third — *the source pre-exists the target* — is **explicitly not
+enforced**, and the comment in `src/records.py` says why in one line:
+`created_at` is audit metadata, not a semantic clock, so there is nothing to
+order by. The schema records both halves, and a test asserts every borrowed
+name declares what it does and does not honour.
+
+**2. The `immutable` contract — v0.2.15.** `docs/design-0.3.0.md` §2 specified
+`check` asserting that an `immutable` root gained **no edges after the ingest
+that created it**. It could not be built. Nodes carry no creation time at all;
+`created_at` on an edge is the field above; and load order cannot stand in,
+because `Store.load()` guarantees file order carries no meaning. It shipped as
+`check()`'s thirteenth assertion, an openly named **proxy** — at most one
+`derived_from` per `immutable` root — with the gap it does not cover written
+down beside it.
+
+**3. Blob currency — v0.2.15.** An appended root has several blobs, and
+`blob_of()` has to say which bytes are current. It orders by `imported_at`,
+which `_now()` records to **whole seconds**, so two ingests inside one second
+tie — and the winner fell out of record order, which the same `Store.load()`
+guarantee forbids. Fixed by breaking the tie on guid: stable, and **arbitrary**,
+documented as arbitrary. It cannot be better, because nothing in the records
+says which ingest came last. `docs/design-blob-currency.md` is that question at
+its smallest scale, and argues a `supersedes` edge as the real answer.
+
+**And once before all three, in the other direction.** `tools/loop.py`'s
+`round_name()` (v0.2.6) needed to name each round of the nvim→compost→claude
+loop. Its docstring: *"`date +%s` is one-second resolution and this loop can run
+faster than that; `round_name()` mints a uuid instead, which cannot repeat in
+any way that matters."* Same clock, same second, same conclusion — and note the
+answer was **not a finer clock**. It was to stop deriving identity from time.
+
+#### Replay is the fourth instance, and the first that cannot dodge
+
+The three above were all dodged, correctly, because each had a structural
+answer available: enforce the two constraints you can, assert a proxy, break
+the tie on a stable label. **Replay has no such dodge.** "What did this base
+look like on 2026-08-14" is a question *about time*, and answering it means
+promoting something to a semantic clock — which is precisely the decision
+deferred three times.
+
+So the honest framing is not "build the ledger". It is:
+
+> **Decide the clock. Replay is what you get once you have.**
+
+Doing it inside a release that is also shipping retraction and provenance would
+bury the one decision that matters under two that do not.
+
+---
+
+### The three parts, and what each is actually worth
+
+#### Provenance — mostly built, needs queries not records
+
+`tool_version` on every edge since v0.2.8; `created_at` on every edge;
+`derived_from` aligned to PROV-O with its honoured and unhonoured constraints
+both declared; `blob.bytes_sha256` making duplicate bytes findable by query.
+
+What is missing is a way to *ask*. This is closer to `docs/queries.md` work than
+to a new record type, and it is the cheapest part of the three.
+
+#### Retraction — measured, and it has almost no customer
+
+Measured 2026-09-09 against `base-v0.2.13-2026-09-08` (42,613 nodes):
+
+| candidate for retraction | found |
+|---|---|
+| nodes under superseded re-ingest roots | **11,641 — 27.3%** |
+| duplicate `layer` output | **0** of 35,902 layer edges |
+| `unresolved_citation` placeholders | **7** |
+
+And that 27.3% splits along the axis v0.2.15 introduced. Aligning each
+superseded root against its replacement: **9 of 10 pairs are exact prefixes —
+11,433 of 11,641 nodes, 98.21% of the older trees.** Every append-only source
+aligns exactly. The single divergence is `compost.md`, a document that was
+edited, at node 3 of 211.
+
+**So 98.21% of it is AoTA, which v0.2.15 now prevents from ever accruing again,
+and 1.79% is TA, which `revision_of` handles.** Neither wants a tombstone.
+
+The one thing retraction would still buy: **a migration for bases built before
+v0.2.15**, which carry their 27.3% with no way to say "this root was
+superseded" short of deleting the whole file that holds it. That is a migration
+release, not a capability — a different shape of work, and it should be
+recognised as one before anyone starts.
+
+#### Replay — the actual want, blocked on the clock
+
+Order can live **in the data** rather than in the file layout
+(`docs/design-0.3.0.md` §5): a sequence or commit field per record, with
+`Store.load()` still returning a set and the fold sorting by that field. Replay
+to a point in time then becomes a **filter over records**, not a property of how
+bytes are read — which is a genuinely good design and survives everything this
+project believes about file order.
+
+The catch is §5's own conclusion, reached two paragraphs later:
+
+> **The ledger question and the mutation question are the same question.**
+> Whether `seq` is semantics or audit metadata is decided entirely by §7 — and
+> §7 settled on new-node, so `seq` is audit metadata.
+
+Which is to say: **the design already contains the field replay needs, and
+already ruled it meaningless.** Reversing that is the decision. It is not
+obviously wrong to reverse it — §7's reasoning was about *upsert*, and replay is
+not upsert — but it is exactly the kind of thing this project insists on
+deciding out loud rather than discovering.
+
+---
+
+### Why this is safe to remove from the path to v0.3.0
+
+`docs/design-0.3.0.md`: *"v0.3.0 is reached when change, the text artifacts, and
+the first semantic layer exist."* Change is AoTA (shipped) and §7's new-node
+rule (settled). Text artifacts are TA. The ledger is not in the sentence, and
+§12 states the versions are independent: *"Each version is provable alone, and
+nothing waits on a decision still open."*
+
+Checked directly against the semantic layer's own design inputs:
+
+| document | mentions of provenance / replay / retraction |
+|---|---|
+| `TODO.md`, "Equality layers" | **none** |
+| `docs/design-naming.md` | **one** — §8, "Still open", item 3 |
+
+That one reads: *"What happens when a member is retracted? A class that named it
+still does. Probably correct — the class was true when minted — but it should be
+decided rather than discovered."* It is a question that only **arises** if
+retraction exists, and it already carries its provisional answer. With no
+retraction there is nothing to retract, and it dissolves rather than blocking.
+
+---
+
+### What to decide, when this comes back
+
+1. **Is `seq` (or `created_at`, or a commit id) promoted to semantics?** This is
+   the whole thing. §7 said no, for upsert reasons that do not obviously apply
+   to replay.
+2. **If yes, what is the unit?** Per record, per ingest, per "commit"? An ingest
+   is the natural boundary — it is already the thing that mints a blob and a
+   `derived_from` — and would answer the `immutable` contract and blob currency
+   at the same time, which is an argument for it being the right unit.
+3. **Does `supersedes` (`docs/design-blob-currency.md`) fall out of the same
+   decision?** It probably does: "which bytes came last" and "what did this look
+   like then" are the same question at different scales.
+4. **Is the pre-v0.2.15 migration wanted at all**, given the human's base was
+   replaced on 2026-09-08 and the current one is empty? The 27.3% is in an
+   archive nobody has to migrate.
+5. **What happens to a class alias whose member is retracted** —
+   `design-naming.md` §8.3, if and only if retraction gets built.
+
+**Nothing here blocks TA or the semantic layer.** If replay never gets built,
+the project loses a feature the human wants and nothing else.
+
+## Tool output through compost
+
+*Was `TODO.md`, "Tool output through compost", folded in 2026-12-11. Originally titled "TODO — tool output through compost, instead of into the context".*
+
+**Not scheduled. An idea from the human, 2026-09-14, with the argument for it,
+the conflict I think it contains, and the three-stage split that resolves
+it.** Written because the idea is good and the failure mode is subtle
+enough to be worth recording before anyone builds it.
+
+---
+
+### Where it came from
+
+Late in a long session I noted my own context usage: **197k of 578k tokens —
+about a fifth of everything — was Bash tool output**, and the harness's own
+advice was *"pipe output through head, tail, or grep to reduce result size."*
+
+The human's observation:
+
+> The problem is most of the time you write one liners where you have to decide
+> beforehand what the argument for tail and/or head should be in the bash
+> command. Of course you can't do this too optimally. If the tool use is not
+> directly injected into your context but into compost first then with a cheap
+> and stupid model we would be able to check where is the relevant part which
+> you can review. Of course because the tool output is there you can come back
+> for more context later.
+
+---
+
+### Why this is the project's own rule, applied one level up
+
+**It is exactly principle 1, and I was breaking it all session.**
+
+> **Digest everything the file holds; filter at query time, never at import.**
+> Deciding a field is noise while reading it is a decision made once, silently,
+> and unrecoverably.
+
+Writing `| tail -3` is *filtering at import*. I have to guess what matters
+**before seeing the output**, the discarded part is gone, and nobody — me
+included — knows what was in it. That is the same decision the project forbids
+a digestor from making, made a hundred times a session by the agent that wrote
+the rule.
+
+It cost something twice in one session, both recorded:
+
+- `clean-room.sh`'s own `tail -2` of `run.sh` **discarded the suite line naming
+  a failure**, twice, and both times the cause had to be rediscovered by
+  cloning to a temp directory and running the suites by hand.
+- My first gate run went through `| tail -30`, which threw away the env-setup
+  lines. When the human's `compost` command broke hours later, the evidence
+  that would have explained it immediately had already been dropped.
+
+**And the records are already shaped for this.** `toolcall` and `tooloutput`
+are first-class node types with `tool_use_id`, `name`, `input`, `text` and
+`is_error`; the man page already says tool output is *"stored whole, because it
+is terminal text"*. A transcript digest is already lossless by property. The
+store does not need inventing — only a different producer.
+
+---
+
+### The conflict I think it contains
+
+**A cheap model choosing what I see is a filter whose mistakes are invisible.**
+If it drops the one line that mattered, I do not get a worse answer with a
+warning — I get a confident answer built on a gap I cannot detect, because I
+never saw what was removed. That is precisely the defect this project keeps
+finding under a different name: **a check reporting on something other than
+what it names**, which surfaced six times in one session.
+
+It is worse than a human filtering, because at least `tail -3` is *honest about
+being arbitrary*. A summary reads as complete.
+
+**The human's own sentence contains the mitigation**, and it is the right one:
+*"because the tool output is there you can come back for more context later."*
+That converts an unrecoverable filter into a recoverable one, which is the
+project's actual criterion — *filtering later is free and reversible; filtering
+at import is neither.*
+
+**But recoverable is only worth something if the reader knows to go back.** An
+agent handed a confident summary has no signal that it is missing anything.
+So the design has to make the gap *visible*, not merely *reachable*. Minimum:
+the summary states what it left out, by size and shape — *"showed 12 of 340
+lines; 328 lines matching `PASS` omitted"* — so absence is a fact in the
+context rather than a silence.
+
+**A second, smaller conflict:** the summariser cannot know what I am looking
+for. Summarising `git diff` is not a well-posed task; *"which files changed
+outside `src/`"* is. So the **query has to travel with the call** — this is not
+"summarise this output", it is "answer this from this output, and say what you
+did not use". A generic summariser will underperform a well-chosen `grep`.
+
+---
+
+### The split I would propose, and why stage 1 first
+
+**The idea is three ideas.** Only the first needs no model at all, and — as
+stage 3 argues — the obvious middle one is the weakest of the three.
+
+#### Stage 1 — store it, hand back a handle. No LLM at all.
+
+Every tool call's output goes to compost. The agent receives a mechanical,
+honest slice — first N and last N lines, plus the total — and **a handle**.
+Anything else it wants, it queries: `compost lookup`, `grep`, a `--range`.
+
+This alone fixes most of what the human observed:
+
+- no guess before seeing the output
+- nothing discarded — the full text is in `storage/` and the graph
+- what was omitted is *stated*, not hidden
+- **no extra model call, no latency, no cost, no new trust boundary**
+- and it makes an agent's session **auditable after the fact** — the tool
+  output is in a base, addressable, citable, queryable, which is what this
+  project exists for
+
+#### Stage 2 — a cheap model pre-selects, carrying the query.
+
+Only worth building **if stage 1 is measured and the agent still cannot find
+things**. It adds a model call per tool use, a new writer to the base, and the
+invisible-filter problem above.
+
+**This ordering is the project's standing one**: ship the reversible half,
+measure, and let evidence decide whether the ambitious half is needed. It is
+the same shape as *code first, record the scheme name from day one*, and as
+*require the flag first and relax later*.
+
+#### Stage 3 — the query travels down, and **handles** come back
+
+**The human's refinement, 2026-09-14, and it resolves the conflict above
+rather than merely mitigating it.**
+
+The request goes down with the output — a one-liner, *"find where the abcd
+service is having problems in this log"* — and what comes back is **a list of
+handles**, often consecutive ranges, not prose. The agent then reads exactly
+those from the graph, verbatim.
+
+**Why this is better than stage 2, and it is not a small difference.** My
+objection to a summariser was that *a summary reads as complete*, so its
+omissions are invisible and unfalsifiable. **A list of handles cannot do
+that.** It selects rather than paraphrases:
+
+- every returned handle resolves to the real text, one `lookup` away, in the
+  delegate's own words nowhere
+- *how many* were returned against how many exist is a visible number
+- a wrong selection is **checkable** — widen the range and look — where a wrong
+  paraphrase is not
+- the delegate never puts words in the reader's mouth
+
+That is the project's own move, applied to context: **address, never copy.**
+It is what a citation is (`[-](#guid)` points, it does not quote), what
+`blob.stored_as` is (a route to the bytes, not the bytes), and what §5.2 of
+the naming design concluded — *store the question and the answer, and leave the
+value where it already is.*
+
+**And it is the delegation rule, one level up.** v0.2.14 settled that *a
+digestor which meets content it does not own delegates to the digestor that
+does*. Here: an agent that meets output it does not need in full delegates the
+**reading** to an agent that will. The same composition, with attention as the
+resource instead of format knowledge.
+
+#### The economics are inverted, and that is the point
+
+**This is not about saving dollars. It is about saving context in a
+semantically coherent conversation.**
+
+The delegate may be expensive — the human's own framing is that it might be
+*another Opus*, not a cheap model, precisely because a capable reader selects
+better. It pays full price to read the whole log. But it pays in **its own,
+disposable context**, and returns a handful of pointers.
+
+The scarce resource is not tokens. It is **the continuity of one conversation
+that holds a design in its head.** This session is the case in point: **197k of
+578k tokens — about a fifth — was Bash output**, and with that back, v0.3.0
+could have been specced, built, verified and released *inside the conversation
+that designed it*, instead of being handed to a fresh agent who must reconstruct
+the reasoning from documents.
+
+**A handover is not free**, and this is the cost it is paying: not money, not
+even time, but the difference between an agent that argued a design and one
+that inherited it. Six subagents ran in this session and every one was cheaper
+in dollars than the context it would have cost to do the work inline — and each
+one still needed its findings verified by the agent that held the thread.
+
+So the right measure for this feature is not cost per call. It is **how much
+further one conversation gets before it has to hand over.**
+
+#### Three stages, and the order is deliberate
+
+| stage | what it does | needs a model | resolves the invisible-filter problem |
+|---|---|---|---|
+| **1** | store it; hand back a handle and an honest slice | **no** | yes — nothing is dropped, and the omission is stated |
+| **2** | a cheap model summarises | yes | **no** — a summary reads as complete |
+| **3** | the query travels down; **handles** come back | yes, possibly a capable one | **yes** — selection is checkable, paraphrase is not |
+
+**Stage 2 may be skippable entirely.** It is the obvious idea and the weakest
+one: it is the only stage that puts a model's prose between the reader and the
+text. If stage 1 is built and measured, the next thing to try is **stage 3, not
+stage 2.**
+
+---
+
+### What would have to be decided
+
+1. **Whose base?** An agent's tool output is voluminous and mostly disposable;
+   the human's base is their reading material. Almost certainly a **separate
+   base per session**, which raises the first real question of *many small bases
+   rather than one*.
+2. **Who writes it?** Nothing in `src/` is currently invoked by a harness on
+   every tool call. `digest --as=…` per call is likely too slow; this may want
+   an append-only writer, which v0.2.15 now supports.
+3. **What does the agent get back by default?** Head+tail+count is the obvious
+   start. The exact numbers should come from measuring real sessions.
+4. **How is the omission made visible?** The single most important detail, per
+   the conflict above.
+5. **Is this compost, or a tool that uses compost?** `tools/loop.py` is the
+   precedent for the second, and `pyproject.toml` deliberately does not ship
+   `tools/`.
+6. **Does it need an LLM at all?** Stage 1 says no. That should be *tested*
+   before either of the others is designed.
+7. **What is a handle *of*, in a log?** Stage 3 needs the output to be
+   addressable in pieces, and today a `tooloutput` node stores the whole text
+   in one `text` param — there is nothing per-line to point at. Line ranges are
+   the natural unit and consecutive ones the common case, but this is genuinely
+   new: it is the first time the project would address *inside* a stored blob
+   rather than at block boundaries pandoc gave it.
+
+---
+
+### The measurement to take first
+
+**Against a real transcript, already digestible today, with no new code:**
+of an agent session's total context, what fraction is tool output; what the
+distribution of output sizes is; and — the one that decides everything — **how
+often the agent later needed something it had already truncated away.** The
+last is answerable by looking for repeated calls that widen a previous
+`head`/`tail`, which is a mechanical pattern in the transcript.
+
+And one more, which stage 3 makes the real figure: **how much further one
+conversation gets before it has to hand over.** That is the quantity being
+bought, and it is measurable — tokens of tool output against tokens of
+everything else, per session, against whether the session ended in a release or
+a handover.
+
+This project has never once regretted measuring first, and has reversed three
+designs in a single session by doing it.

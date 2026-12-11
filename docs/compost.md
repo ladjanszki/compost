@@ -468,7 +468,7 @@ first thing here that does: a model asked twice which concept a block is
 about may answer differently, and no amount of re-running settles it.
 
 This project has met the same shape twice before — the missing semantic clock
-(`TODO-the-clock.md`) and `design-naming.md`'s `scheme` — and the answer that
+(`TODO.md`, "The clock") and `design-naming.md`'s `scheme` — and the answer that
 worked twice applies again. **If it cannot be recomputed, the record must
 carry enough to explain it.** A run is a `prov:Activity` node whose own guid
 is the run id, carrying the model, the batch size and the prompt version, and
@@ -622,7 +622,7 @@ Through v0.2.11 this section argued that `docs/record-grammar.md` was the
 document's prose — splitting on a heading string, parsing markdown table
 pipes, pulling field names out of backticks — and a rename of that heading
 would have made the suite quietly assert less rather than fail.
-`TODO-code-review.md` keeps the incident; **v0.2.12** is the fix.
+`TODO.md`, "The code review after v0.3.0" keeps the incident; **v0.2.12** is the fix.
 
 **Three layers now answer three different questions, and no single file is
 asked to answer all of them.**

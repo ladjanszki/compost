@@ -140,7 +140,7 @@ The order:
    checks ran, `test_grammar` said 7, `CLAUDE.md` said twenty-one suites for
    twenty-two, and `compost.md` said eleven invariants for twelve. Grep for
    counts of suites, subcommands, invariants and principles before tagging.
-   `TODO-code-review.md` item 2 has the standing version of this.
+   `TODO.md`, "The code review after v0.3.0" item 2 has the standing version of this.
 5. `git tag -a vX.Y.Z`, **delete the rc in the same breath**, push branch and
    tags. Then **freeze the whitepaper into the notes repository** — `git show
    vX.Y.Z:docs/compost.md > ../<notes-repo>/whitepaper-versions/compost-vX.Y.Z.md`

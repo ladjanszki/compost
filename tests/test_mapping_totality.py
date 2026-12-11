@@ -191,7 +191,8 @@ def main():
         # Selecting on "has any blocks" chose session-slash.jsonl, which has
         # no `tool_use.caller`, so the sabotage skipped itself and the board
         # quietly went from 2/2 to 1/1 — a check that weakens without failing
-        # is worse than no check (TODO-code-review.md, item 2).
+        # is worse than no check (TODO.md, "The code review after v0.3.0",
+        # item 2).
         probe = next((f for f in FIXTURES
                       if any(b.get("type") == "tool_use" and "caller" in b
                              for b in _raw_blocks(f))),

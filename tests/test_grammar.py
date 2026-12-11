@@ -7,7 +7,8 @@ Through v0.2.11 the ground truth here was `docs/record-grammar.md`, a
 splitting on the literal heading string `## 3. Node types`, parsing markdown
 table pipes, pulling field names out of backticks. Rename that heading and the
 suite would not fail — it would find fewer types and quietly assert less.
-`TODO-code-review.md` keeps that incident; this file is the fix, scheduled as
+`TODO.md`, "The code review after v0.3.0" keeps that incident; this file is
+the fix, scheduled as
 v0.2.12 (`docs/roadmap.md`).
 
 **The ground truth is now `tools/record-schema-1.json`**, read with

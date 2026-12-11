@@ -133,7 +133,7 @@ idea applied consistently rather than a second mechanism.
 
 1. Is `supersedes` worth a new edge type, or should a blob's currency be read
    off the `revision_of`/append structure that already exists?
-2. If storage deduplication lands first (`TODO-storage-revamp.md`), does the
+2. If storage deduplication lands first (`TODO.md`, "The storage revamp"), does the
    question dissolve — several roots pointing at *one* blob, nothing to
    order — or just move?
 3. Is there any caller that genuinely wants "current bytes" rather than "all

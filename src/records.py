@@ -1308,7 +1308,7 @@ def _blob_order(b: dict) -> tuple:
     nothing supersedes*: order-independent, and no clock at all. That is a
     new edge type and a schema change, it belongs with the rest of the
     storage work, and it is deliberately not smuggled in here.
-    See `TODO-storage-revamp.md`.
+    See `TODO.md`, "The storage revamp".
     """
     p = b.get("params") or {}
     return (p.get("imported_at") or "", b.get("guid") or "")
