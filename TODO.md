@@ -232,6 +232,80 @@ As of v0.2.2 the tool digests by named route, checks, renders three views,
 resolves a handle and serves the HTML. Everything below is a real gap, listed
 because it was found and named rather than discovered later.
 
+### The planning files are the sprawl they were meant to prevent
+
+**Recorded 2026-12-11, and deliberately not as a twelfth `TODO-*.md`.** Adding
+a file to fix the file problem is the joke that named this entry, and it is
+also exactly how the current state was reached — each of the eleven was a
+reasonable thing to write on the day it was written.
+
+Measured rather than estimated:
+
+| | files | lines |
+|---|---|---|
+| `TODO-*.md` at the repository root | 11 | 1,556 |
+| `TODO.md` (this file) | 1 | 1,076 |
+| `docs/roadmap.md` | 1 | 4,226 |
+| | **13** | **6,900** |
+
+**The target shape is the human's own, stated on 2026-12-11:** one roadmap of
+**named steps with their dependencies**, and a **version number only on what
+is currently being built**. That is already the convention this repository
+states twice — "buckets get names here; releases get numbers" at the top of
+this file, and the steps-and-depends-on table in
+`docs/design-installed-ontologies.md` — so this is applying a rule that
+exists, not inventing one.
+
+**The ordering constraint is the cross-references, and they are why this is
+not a morning's work.** Nine of the eleven are named from elsewhere in the
+repository, several from `CLAUDE.md`, `DEVELOPMENT.md` and the suites:
+
+```
+TODO-storage-revamp.md        8 referring files
+TODO-code-review.md           6
+TODO-multiple-text-blocks.md  6
+TODO-the-clock.md             6
+TODO-equality-layers.md       5
+TODO-price-table.md           3
+TODO-ai-call-audit.md         2
+TODO-pandoc-ast-for-notes.md  1
+```
+
+`tests/test_manpage.py` already asserts that every `docs/` or `tools/` path
+named in `CLAUDE.md` exists, so a move that misses a reference fails the
+board rather than rotting — that guarantee is the safety net for this work,
+and it only covers `docs/` and `tools/`. Widening it to the root `TODO-*.md`
+files is one line and should happen **first**.
+
+Three are referenced by nothing and are the cheapest start:
+`TODO-citations-in-transcripts.md`, `TODO-tool-output-as-context.md`, and
+`TODO-v0.3.0-readiness.md` — the last describes a version that shipped in
+September, which makes it a document about history rather than a plan.
+
+**Overdue by an existing rule, separately.** `CLAUDE.md` says a
+`docs/design-*.md` whose version has shipped moves to the notes repository at
+release time. `docs/design-0.3.0.md` (481 lines) describes v0.3.0, which is
+tagged and shipped, and is still here — so the retirement step was skipped at
+that release. `design-blob-currency.md` says **OPEN** and
+`design-naming.md` says **UNSCHEDULED**; both stay, and both should be
+checked rather than assumed.
+
+| step | what | depends on |
+|---|---|---|
+| 1 | widen `test_manpage`'s path check to the root `TODO-*.md` files | — |
+| 2 | retire the three unreferenced files, and `design-0.3.0.md`, to the notes repository | 1 |
+| 3 | one roadmap of named steps and dependencies; fold the remaining eight in | 1, 2 |
+| 4 | rewrite every reference to point at the roadmap section instead of a file | 3 |
+
+**And the reason this is worth doing by hand exactly once.** This is the
+problem compost exists to solve — a pile of notes nobody can see the shape of
+— and the human's notes outside this repository are in the same condition.
+Doing it by hand here is not the plan; doing it by hand *once*, on material
+small enough to hold in view, is how the tool that does it everywhere else
+gets specified. The wiki half of that is the same job pointed at
+`compost-stuff-i-removed`, and the concept-map layer shipped in v0.3.0 is the
+first piece of it.
+
 ### The migration
 
 The one thing that makes v0.2 replace v0.1 rather than sit beside it.
