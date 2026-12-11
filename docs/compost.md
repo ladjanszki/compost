@@ -419,9 +419,18 @@ is real information — something was cited that is not here yet — and
 ### What a digest leaves behind
 
 Bytes are copied into `storage/` under a freshly minted `GUID.EXT`, and a `blob`
-node records the original name, the sha256, the import time and the route. The
-document is joined to it by a **`derived_from`** edge in the `ingestion` layer —
-derived *from* the bytes, not contained *by* them.
+node records the original name, **the path it was read from**, the sha256, the
+import time and the route. The document is joined to it by a **`derived_from`**
+edge in the `ingestion` layer — derived *from* the bytes, not contained *by*
+them.
+
+**`imported_from` is audit metadata, not a locator**, and it pairs with
+`imported_at`: that one is *when* the bytes came in, this one is *where from*,
+and nothing keeps either true afterwards. It exists because `original_name` is
+a basename, and a basename cannot tell two `README.md` files apart — which was
+survivable for as long as a base was one project's `.compost/`, because the
+directory *was* the context, and stopped being survivable the moment one base
+was meant to hold material from everywhere.
 
 **The two names are unrelated on purpose.** To get from a document to its bytes
 you follow `derived_from` and read `params["stored_as"]`. There is no rule that

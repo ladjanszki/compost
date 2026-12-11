@@ -3,7 +3,7 @@
 This file overarches versions. Entries below the `v0` marker describe the
 LadybugDB-centric architecture that `v0` closes out.
 
-## Unreleased
+## v0.3.2-rc — the central base, and references that resolve
 
 **A blob records the path it came from, and `init` refuses to shadow a base.**
 Both come out of one change of direction: compost was built project-local — a
