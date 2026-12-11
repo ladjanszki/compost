@@ -1226,3 +1226,99 @@ it along with three others.
 basename when a blob has none. Only the component this module *introduces*
 is sanitised; a stem has always been used as-is, and changing that would move
 every existing URL for no reason at all.
+
+## Risks accepted without mitigation
+
+**Moved here from `docs/roadmap.md` on 2026-12-11, unedited.** Every item
+below was found, considered and deliberately not fixed, which makes each
+one a decision with a reason — this file, not a roadmap.
+
+Every item here was found, considered, and **deliberately not fixed**. Each is a
+consequence of the two governing constraints. They are listed so that hitting one
+is a known cost rather than a discovery.
+
+**Nothing tells you a layer is out of date.** Digest a document that cites an
+older block, skip `compost layer citation`, and the edge does not exist. `check`
+is clean, `render` renders, and the page shows no backlink. The correct sequence
+is the operator's responsibility. *Mitigation deliberately declined: an earlier
+design detected this and it produced four unescapable states.*
+
+**`lookup` will under-report on an unbuilt layer.** It is not gated by `check`,
+by design, so on a base where the citation layer has not been rebuilt it prints
+"nothing cites this" when something does. No warning is printed. Same reason.
+
+**Builder drift is undetectable.** Staleness of any kind is not tracked. Change
+the citation parser in a later release and every existing base keeps edges built
+by the old logic, with nothing anywhere saying so. `tool_version` is on every
+edge, so this becomes *queryable* at v0.2.8 — but nothing detects it, and no
+release will re-run builders for you.
+
+**Rebuilds multiply.** Two runs of `compost layer citation` produce two complete
+sets of citation edges, two sets of placeholders, and two sets of aliases naming
+them. Nothing removes any of it, and there is no `drop`. The only way to reduce a
+base is to delete a whole graph file that one `layer` run wrote — which the
+relaxed rule now permits explicitly, because otherwise the sole remedy for the
+tool's intended accumulation would be an operation the project forbids.
+
+**One alias value can name several nodes** — two builds, two aliases, two
+placeholders. `lookup` returns all matches. Two kinds exist and only one is
+dangerous: *benign* is one value naming N `unresolved_citation` nodes, N stand-ins
+for one missing thing; *dangerous* is one value naming two different real blocks,
+which would mean the dictionary is wrong. They are distinguishable by the target's
+node type.
+
+**A bare 8-hex `lookup` is ambiguous in a migrated base.** `decisions.md` records
+why the prefix resolver was removed: a short string that resolves for a tool is a
+dead anchor for a person, and uniqueness degrades as the base grows. v0.2.5 makes
+`compost lookup a3f2b1c4` succeed again through aliases, and in a migrated base
+such a string could be both a legacy alias value and a prefix of a real guid.
+`lookup` names the scheme that answered, which makes the ambiguity visible rather
+than resolving it.
+
+**A `uuid-link` placeholder resolves only when records arrive from outside the
+tool.** Every digest mints fresh UUIDv4s, so digesting more material never
+resolves one. But guids do arrive from outside: v0.2.5 blesses copying externally
+produced JSONL into `graph/`, `graph/` is committed so a checkout or restore moves
+guids in and out, and whole-file deletion is the sanctioned way to shrink a base.
+An earlier draft of this list claimed such a placeholder *can never* resolve,
+which the same roadmap falsifies three sections later. Placeholders are mostly
+forensic — hallucinated guids, pastes, typos, documentation examples — and
+occasionally pending.
+
+**A citation to a not-yet-present block is recorded one hop away from where a
+reader looks for it.** The `cites` edge points at the placeholder and is never
+retracted, so a rebuild after the target arrives adds a second, direct edge beside
+the first. `lookup` compensates by following the reverse path; any other consumer
+— a view, a query, the graph picture — sees both and must decide what to do about
+it. Nothing collapses them.
+
+**`content_hash` does not reach unresolved citations.** A placeholder gets a fresh
+guid every build, so two builds' `cites` edges into placeholders for the same
+missing handle differ in `destination` and hash differently. For the records that
+multiply fastest, the hash finds nothing.
+
+**Documentation examples inflate the placeholder count.** A `[-](#…)` written in
+running prose to demonstrate the syntax is a citation by every structural rule and
+becomes a placeholder. Only backticks and code blocks are excluded. The first
+build's number will look alarming and should not.
+
+**`check` does not validate node types.** A typo'd type passes if its parent count
+is right. This matters more now that hand-written graph files are permitted. Not
+fixed: a central contract mechanism is planned well after this window.
+
+**`Graph._next` is layer-blind.** `src/records.py:282` keys next-edges by source
+alone, so a node that is the source of two `next` edges silently loses one. Safe
+today because `pandoc-ast` and `session` never overlap, and safe in v0.2.6 because
+roots are nobody's sibling — but safe *by accident*. **Revisit when the
+conversation layer lands**, which is the third user of a shared edge type.
+
+**`content_hash` proves nothing about node duplicates.** It exists on edges and on
+nodes that carry `content`; the transcript node types have none, and neither do
+`alias` or `unresolved_citation`. Grouping those needs a param comparison, not a
+hash.
+
+**No concurrency control anywhere.** Two `compost layer` runs at once produce two
+sets of records. `Store.write` is atomic per file, so nothing is corrupted, but
+nothing is coordinated either.
+
+---

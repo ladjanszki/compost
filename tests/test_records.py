@@ -5,7 +5,7 @@ test_records.py — the acceptance test for the record format.
     records_to_ast(*ast_to_records(ast)) == ast
 
 on every fixture and every document in corpus/, plus the structural invariants
-the design says must hold. Usage:  python3 tools/test_records.py [path ...]
+the design says must hold. Usage:  python3 tests/test_records.py [path ...]
 """
 import json
 import subprocess

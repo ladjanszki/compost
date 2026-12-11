@@ -263,7 +263,7 @@ this route being a faithful copy of what claude printed; leaving it means a
 reader has to know which of the two it is asking for. `params["session_id"]`
 is promoted the same way, verbatim, and is the join to a `claude-code-transcript`
 digest of the same conversation, should a `duplicates` layer ever join them
-(`docs/roadmap.md`, *Beyond this window*) — not built here.
+(`TODO.md`, *Beyond this window*) — not built here.
 
 ### 3.4 Entities
 
@@ -390,7 +390,7 @@ deliberately, and is safe for the same reason both other uses already are:
 `Graph._next` (`src/records.py:302`) keys the chain by *source* alone, with no
 layer discriminator, and a root is never the source of a block-level or
 line-level `next` edge — roots have no siblings in either of those chains. See
-`docs/roadmap.md`'s *Risks accepted without mitigation*, "`Graph._next` is
+`docs/decisions.md`'s *Risks accepted without mitigation*, "`Graph._next` is
 layer-blind", which named `conversation` as the third user of this edge type
 before it existed.**
 

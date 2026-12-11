@@ -148,8 +148,47 @@ is not the same as being finished**: the other two unreferenced files open
 "Not scheduled. A decision, not a task" and "Not scheduled… before anyone
 builds it", and both stay.
 
+**The roadmap was misclassified, and that was the root of the doc sprawl.**
+`CLAUDE.md` called `docs/roadmap.md` "what is being decided now" while **80%
+of its 4,226 lines were sections for v0.2.4 through v0.3.0** — every one of
+them tagged and shipped. That explains the citation pattern nobody had
+measured: of the 99 document citations in `src/` and `tools/`, **61 point at
+the roadmap**, against 9 at `design-0.3.0.md`. Code was pointing at the
+version section where its rule was argued, which is the right thing to cite;
+the file's stated status was simply wrong.
+
+So the split moves **the small part**: the four forward-looking sections leave,
+3,414 lines of shipped record stay, and **not one of the 61 citations needed
+rewriting.** *Replay* (520 lines, and nothing in `src/` mentions it, so it is
+unbuilt), *Open questions carried forward* and *Beyond this window* go to
+`TODO.md` under "Carried in from the roadmap". *Risks accepted without
+mitigation* goes to `docs/decisions.md`, because every item in it was found,
+considered and deliberately not fixed, which makes each one a decision with a
+reason. Three citations to the moved sections were redirected, all from
+`docs/`. Nothing was deleted, and `docs/roadmap.md` says at its end what left
+and where it went.
+
+**The two path checks are one check.** v0.2.11's covered `CLAUDE.md` alone;
+the one added hours earlier covered every tracked file but only `.md`, so
+neither subsumed the other — the exact accretion this suite exists to catch,
+committed inside this suite. One rule now: *every document named anywhere,
+and every path `CLAUDE.md` promises, resolves* — it exists, a glob matches, or
+`docs/retired.md` says where it went. Four sabotages, covering both the new
+scope and everything the old check did: a referenced file moved out
+unrecorded, a retired row for a file still present, the `tools/` path
+`CLAUDE.md` promises removed, and a glob with nothing left to match.
+
+**Scoped to documents, after the wide version found both a false positive and
+a real defect.** It was matching `claude-dev.tools/docs/jsonl-format` out of a
+URL, and the CHANGELOG's own "`tools/kgb.sh`, now deleted" — a true sentence
+that needs no forwarding address. It also found that
+`tests/test_records.py` told the reader to run `python3
+tools/test_records.py`, a path that has never existed. That one is fixed,
+and is why the scan was narrowed rather than reverted.
+
 Board: 26 suites, `test_store` 12 → 15, `test_digest` 17 → 20, `test_aota`
-18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 10.
+18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 9 — one fewer check than
+before this entry's first half, doing strictly more.
 
 ## v0.3.1 — 2026-12-10 — the cost estimate, and a lost handle
 

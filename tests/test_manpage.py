@@ -138,62 +138,63 @@ def main():
           _abstract(wp) == _readme_opening(rd),
           f"{len(_abstract(wp))} vs {len(_readme_opening(rd))} chars")
 
-    # v0.2.11. CLAUDE.md's authoritative table named docs/design-answers.md
-    # for two days after it had been moved out of the repository. A path in
-    # that table is a promise the file is there.
-    named = set(re.findall(r"`((?:docs|tools)/[A-Za-z0-9_.*-]+)`", cl))
-    missing = sorted(p for p in named
-                     if "*" not in p and not (root / p).exists())
-    empty = sorted(p for p in named
-                   if "*" in p and not list(root.glob(p)))
-    check("every docs/ or tools/ path named in CLAUDE.md exists",
-          not missing and not empty,
-          f"missing={missing} empty-globs={empty}")
-
-    # 2026-12-11. The sibling of the check above, and the one that makes a
-    # planning file safe to move. That one covers `CLAUDE.md` alone, which is
-    # where a path had rotted once — but by the time eleven `TODO-*.md` files
-    # existed, nine of them were named from elsewhere, `TODO-storage-revamp.md`
-    # from eight files including `src/`. A move that missed one of those left a
-    # pointer to nothing, and nothing failed.
+    # **One check, where two overlapping ones were.** v0.2.11 added "every
+    # docs/ or tools/ path named in CLAUDE.md exists", because that
+    # authoritative table named `docs/design-answers.md` for two days after it
+    # had been moved out. 2026-12-11 added a second, wider one for the planning
+    # files — and the two overlapped without either subsuming the other: the
+    # first covered `tools/` paths and globs but only `CLAUDE.md`, the second
+    # covered every tracked file but only `.md`. That is the accretion this
+    # suite exists to catch, committed inside this suite, so they are one
+    # check now: **every path-qualified document reference, anywhere,
+    # resolves.**
     #
-    # **A reference to a retired document is not the defect.** `CHANGELOG.md`
-    # is a historical record and legitimately names files that are gone, and a
-    # comment in `src/` saying where a rule was argued is more useful naming a
-    # retired file than naming nothing. The defect is a reference that resolves
-    # to *nothing at all* — so the rule is "exists, or is listed in
-    # `docs/retired.md` with where it went", which also stops that table
-    # rotting into a list of files that are really still here.
+    # "Resolves" means the file exists, a glob matches at least one file, or
+    # `docs/retired.md` says where it went. **A reference to a retired
+    # document is not the defect.** `CHANGELOG.md` is a historical record and
+    # legitimately names files that are gone, and a comment in `src/` saying
+    # where a rule was argued is more useful naming a retired file than naming
+    # nothing. The defect is a reference resolving to nothing at all.
     #
-    # Path-qualified references only. A bare `notes.md` or `note-01.md` is a
-    # test fixture, not a repository path, and demanding those exist produced
-    # eighty false positives when it was tried.
+    # Path-qualified only. A bare `notes.md` or `note-01.md` is a test
+    # fixture, not a repository path; requiring those to exist produced eighty
+    # false positives when it was tried.
     tracked = subprocess.run(["git", "ls-files"], cwd=root,
                              capture_output=True, text=True).stdout.split()
-    DOCREF = re.compile(r"\b(docs/[A-Za-z0-9_.-]+\.md"
+    # **Documents, not every path.** The wider form caught a URL
+    # (`claude-dev.tools/docs/jsonl-format`) and the CHANGELOG's own history
+    # of deleted scripts — "`tools/kgb.sh`, now deleted" is a true sentence
+    # that needs no forwarding address, because a deleted shell script is not
+    # a document anyone goes looking for. It also found one real defect, which
+    # is why the scan was kept rather than reverted: `tests/test_records.py`
+    # told the reader to run `python3 tools/test_records.py`, a path that has
+    # never existed.
+    DOCREF = re.compile(r"\b(docs/[A-Za-z0-9_.*-]*\.md"
                         r"|TODO[A-Za-z0-9_.-]*\.md|HANDOFF\.md)\b")
-    # The first table cell of each row, not every backtick in the file. The
-    # "why" column legitimately names documents that are still here —
-    # `CHANGELOG.md`, `docs/record-format.md` — and scraping the whole file
-    # swept those in as retired, which the reverse check below caught
-    # immediately. That is what the reverse check is for.
+    # CLAUDE.md's authoritative table is the other half of the same rule, and
+    # the only place a non-document path is a *promise* rather than a
+    # mention: it names `tools/record-schema-1.json` as the machine-read
+    # grammar. Backticked only, and globs allowed, exactly as v0.2.11 had it.
+    CLAUDEREF = re.compile(r"`((?:docs|tools)/[A-Za-z0-9_.*-]+)`")
+    # The first table cell of each row, never every backtick in the file: the
+    # "why" column legitimately names documents that are still here, and
+    # scraping the whole file swept those in as retired — caught at once by
+    # the reverse check below, which is exactly what it is for.
     retired = set()
     for line in (root / "docs" / "retired.md").read_text(
             encoding="utf-8").splitlines():
-        if not line.startswith("|"):
-            continue
-        first = line.split("|")[1]
-        retired.update(re.findall(r"`([A-Za-z0-9_./-]+\.md)`", first))
+        if line.startswith("|"):
+            retired.update(re.findall(r"`([A-Za-z0-9_./-]+\.md)`",
+                                      line.split("|")[1]))
     named = {}
     for rel in tracked:
         if not rel.endswith((".md", ".py", ".sh", ".json", ".lua", ".toml",
                              ".yml")):
             continue
         # The table is excluded from its own scan, or every row would create
-        # the reference that requires the row — self-justifying, and
-        # confusing to read. A retired document has to be referenced from
-        # somewhere that is not the forwarding table for the row to be
-        # earning anything.
+        # the reference that requires the row. A retired document has to be
+        # named from somewhere that is not the forwarding table for its row to
+        # be earning anything.
         if rel == "docs/retired.md":
             continue
         try:
@@ -202,17 +203,27 @@ def main():
             continue
         for ref in DOCREF.findall(text):
             named.setdefault(ref, set()).add(rel)
-    dangling = sorted(r for r in named
-                      if not (root / r).exists() and r not in retired)
-    check("every document path named anywhere resolves — the file exists, "
-          "or docs/retired.md says where it went",
-          not dangling,
-          f"{len(named)} referenced; dangling: " + ", ".join(dangling)
-          if dangling else f"{len(named)} referenced, {len(retired)} retired")
+    for ref in CLAUDEREF.findall(cl):
+        named.setdefault(ref, set()).add("CLAUDE.md")
 
-    # The other direction: a table of forwarding addresses is only useful if
-    # every row is actually a document that left. A row naming a file that is
-    # still here is a reader sent to the notes repository for nothing.
+    def resolves(ref: str) -> bool:
+        if ref in retired:
+            return True
+        if "*" in ref:
+            return bool(list(root.glob(ref)))
+        return (root / ref).exists()
+
+    dangling = sorted(r for r in named if not resolves(r))
+    check("every document named anywhere, and every path CLAUDE.md "
+          "promises, resolves — exists, globs, or is listed as retired",
+          not dangling,
+          ", ".join(dangling) if dangling
+          else f"{len(named)} referenced across {len(tracked)} tracked files, "
+               f"{len(retired)} retired")
+
+    # The other direction: a forwarding table is only useful if every row is a
+    # document that really left. A row naming a file still present sends a
+    # reader to the notes repository for nothing.
     present = sorted(r for r in retired if (root / r).exists())
     check("docs/retired.md lists nothing that is still in the repository",
           not present, ", ".join(present))

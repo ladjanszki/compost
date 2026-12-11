@@ -120,7 +120,7 @@ deliberate rather than an oversight:
   multi-child parent's chain and would be a meaningfully larger piece of work
   than every other branch in this document combined; shipping one without the
   same measurement discipline the rest of this file was held to would be
-  worse than leaving the gap named. `docs/roadmap.md`'s "Risks accepted
+  worse than leaving the gap named. `docs/decisions.md`'s "Risks accepted
   without mitigation" already notes these are safe today "by accident" for
   unrelated reasons (`_next` being layer-blind) — worth revisiting together
   with that note, not separately.
