@@ -616,6 +616,27 @@ document row carries a word count and its import time, the only date a
 `document` root can reach, through `derived_from` to its `blob`. Every root
 digested more than once gets its own row — nothing is collapsed.
 
+Both row types also show **the path the bytes came from**, read from the
+blob's `imported_from` and falling back to the basename for a blob written
+before that param existed. A basename is no use in a base that holds material
+from everywhere: the point is to tell which `README.md` a row is without
+opening it.
+
+**Page filenames come from the path too, in three tiers.** A stem nothing
+collides with is left clean (`notes.html`). A stem two documents share is
+broken by the parent directory (`alpha-README.html`, `beta-README.html`). When
+that still does not separate them — no path recorded, a file at a filesystem
+root, or the *same* path digested twice, which is what `tools/loop.py` does
+every round — the stem is suffixed with the root's handle
+(`README-a3f4ddd1….html`).
+
+The rule the tiers satisfy is that **a page's filename changes only when a
+document arrives that it cannot be told apart from.** A plain counter would
+renumber on the arrival of an unrelated document and move every URL in the
+browser; here a third `README.md` under a second directory named `alpha/`
+renames the two `alpha` pages and leaves `beta-README.html` exactly where it
+was.
+
 ### draw [ROOT] [--engine ENGINE]
 
 Generate a Graphviz picture of the base into `.compost/graphviz/` — the whole

@@ -8,6 +8,7 @@ handle, the markdown view stays clean enough to commit as README.md, and each
 view is valid in its own format.
 """
 import contextlib
+import html as _html
 import io
 import re
 import subprocess
@@ -97,10 +98,112 @@ def main():
 
         # Not recomputed here: a view test that derives its own filenames
         # cannot notice the day two documents start sharing one.
-        NAMES = V.view_names(docs)
+        NAMES = V.view_names(docs, recs)
 
         def name_of(doc):
             return NAMES[doc["guid"]]
+
+        def minimal(specs):
+            """Records enough for `view_names`: one root and its blob each.
+
+            Hand-built rather than digested, because `view_names` is a pure
+            function of (roots, blobs) and writing forty real files to reach
+            three tiers would be testing pandoc. `specs` is
+            `(source, imported_from_or_None)` pairs; None is a blob from
+            before the param existed, which is the case tier 3 has to cover.
+            """
+            b = R.Builder()
+            roots = []
+            for source, path in specs:
+                root = b.node("document", {"source": source, "route": "notes",
+                                           "meta": {},
+                                           "pandoc_api_version": [1, 23, 1, 2]})
+                bp = {"original_name": source, "stored_as": f"{root}.md",
+                      "bytes_sha256": "0" * 64, "route": "notes",
+                      "imported_at": "2026-12-11T00:00:00Z"}
+                if path is not None:
+                    bp["imported_from"] = path
+                blob = b.node("blob", bp)
+                b.edge("derived_from", root, blob, S.INGEST_LAYER)
+                roots.append(root)
+            nodes = [r for r in b.records if r["record"] == "node"
+                     and r["type"] == "document"]
+            return b.records, nodes, roots
+
+        def a_unique_stem_is_left_clean():
+            recs_m, docs_m, (one,) = minimal([("notes.md", "/a/b/notes.md")])
+            got = V.view_names(docs_m, recs_m)[one]
+            return got == "notes", f"one document, named {got!r}"
+        case("a stem nothing collides with is left alone",
+             a_unique_stem_is_left_clean)
+
+        def a_clash_is_broken_by_the_directory():
+            # The case `imported_from` was added for. Before it, both of
+            # these were `README-<handle>`, and which README a page held was
+            # not recoverable from the view at all.
+            recs_m, docs_m, (a, b_) = minimal([
+                ("README.md", "/w/alpha/README.md"),
+                ("README.md", "/w/beta/README.md")])
+            names_m = V.view_names(docs_m, recs_m)
+            return ({names_m[a], names_m[b_]} == {"alpha-README",
+                                                  "beta-README"}), \
+                f"{names_m[a]!r} and {names_m[b_]!r}, no handle in either"
+        case("two same-named files are told apart by their directory",
+             a_clash_is_broken_by_the_directory)
+
+        def no_path_falls_back_to_the_handle():
+            # A blob written before `imported_from` existed. The tier has to
+            # stay reachable or every pre-existing base loses its views.
+            recs_m, docs_m, (a, b_) = minimal([
+                ("README.md", None), ("README.md", None)])
+            names_m = V.view_names(docs_m, recs_m)
+            ok = all(names_m[g] == f"README-{V.handle(g)}" for g in (a, b_))
+            return ok and names_m[a] != names_m[b_], \
+                "a pathless clash still resolves, by handle"
+        case("a blob with no path still gets a unique name",
+             no_path_falls_back_to_the_handle)
+
+        def tiers_cannot_collide_with_each_other():
+            # Tier 1 and tier 2 can produce the same string: a file whose
+            # stem *is* `alpha-README`, and a `README.md` under `alpha/`.
+            # Both are demoted, because neither can be told from the other.
+            recs_m, docs_m, (lit, nested, other) = minimal([
+                ("alpha-README.md", "/w/x/alpha-README.md"),
+                ("README.md", "/w/alpha/README.md"),
+                ("README.md", "/w/beta/README.md")])
+            names_m = V.view_names(docs_m, recs_m)
+            distinct = len(set(names_m.values())) == 3
+            demoted = (names_m[lit].endswith(V.handle(lit))
+                       and names_m[nested].endswith(V.handle(nested)))
+            return distinct and demoted and names_m[other] == "beta-README", \
+                f"{names_m[lit]!r}, {names_m[nested]!r}, " \
+                f"{names_m[other]!r} — the unaffected one kept its name"
+        case("a name shared across tiers is demoted on both sides",
+             tiers_cannot_collide_with_each_other)
+
+        def arrival_moves_only_the_indistinguishable():
+            # The rule the three tiers exist to satisfy, and the reason a
+            # counter was rejected: a document's name must not move because
+            # an unrelated document showed up. Here a third README arrives
+            # under a *second* directory named alpha/ — so `alpha-README` is
+            # no longer unique and both alpha documents demote, while
+            # `beta-README` and `notes` must not budge.
+            before_specs = [("README.md", "/w/alpha/README.md"),
+                            ("README.md", "/w/beta/README.md"),
+                            ("notes.md", "/w/alpha/notes.md")]
+            recs_b, docs_b, (a1, b1, n1_) = minimal(before_specs)
+            before = V.view_names(docs_b, recs_b)
+            recs_a, docs_a, (a2, b2, n2_, a3) = minimal(
+                before_specs + [("README.md", "/elsewhere/alpha/README.md")])
+            after = V.view_names(docs_a, recs_a)
+            unmoved = (before[b1] == after[b2] == "beta-README"
+                       and before[n1_] == after[n2_] == "notes")
+            moved = before[a1] == "alpha-README" and after[a2] != "alpha-README"
+            return unmoved and moved, \
+                "beta-README and notes unmoved; only the two that now " \
+                "clash were renamed"
+        case("an arriving document renames only what it collides with",
+             arrival_moves_only_the_indistinguishable)
 
         def every_block_shows_a_handle():
             missing = 0
@@ -384,7 +487,7 @@ def main():
             g = R.Graph(recs)
             idx = (st3.views / "default-html" / "index.html").read_text()
             docs = [n for n in g.nodes.values() if n["type"] in R.ROOT_TYPES]
-            names = V.view_names(docs)
+            names = V.view_names(docs, recs)
             return recs, g, idx, names
 
         recs3, g3, idx3, names3 = _render3()
@@ -485,7 +588,8 @@ def main():
                 # Sabotage: a hardcoded ["Sessions", "Documents"] pair would
                 # still show two sections here, never three.
                 R.ROOT_TYPES = original | {"conversation"}
-                grown = V.render_index(g3, recs3, docs3, V.view_names(docs3))
+                grown = V.render_index(g3, recs3, docs3,
+                                       V.view_names(docs3, recs3))
             finally:
                 R.ROOT_TYPES = original
             grown_sections = re.findall(r"<h2>(.*?)</h2>", grown)
@@ -552,6 +656,26 @@ def main():
         case("a document row's imported time comes from its blob via "
              "derived_from, not any filename",
              document_row_imported_from_blob_not_filename)
+
+        def the_index_shows_the_whole_path():
+            # A basename in the index is no help in a base that holds
+            # material from everywhere — the point of showing the path is
+            # that a reader can tell which `README.md` a row is without
+            # opening it. Checked against the blob rather than against a
+            # string this test builds, so it cannot pass by agreeing with
+            # itself.
+            missing = []
+            for root in (note01, note02, note03):
+                blob = R.blob_of(recs3, root)
+                path = R._p(blob, "imported_from")
+                row = _row_for(idx3, names3[root] + ".html")
+                if not (path and row and _html.escape(path) in row):
+                    missing.append(root)
+            return not missing, \
+                f"{3 - len(missing)} of 3 document rows carry their " \
+                f"whole path"
+        case("a document row shows the path its bytes came from",
+             the_index_shows_the_whole_path)
 
         def sections_sorted_descending():
             doc_section = idx3.split("<h2>Documents</h2>", 1)[1] \

@@ -830,7 +830,15 @@ def _row_facts(g: R.Graph, recs: list, root: str) -> dict:
     n = g.nodes[root]
     source = R._p(n, "source")
     stem = Path(source).stem if source else root
-    out = {"name": _display_name(g, root) or stem, "source": source}
+    # One blob lookup for both root types, because both now want something
+    # from it. `imported_from` is a fact about the bytes, so a session
+    # reaches it exactly as a document does — through `derived_from`. A base
+    # used centrally holds material from everywhere, and the basename in
+    # `source` stopped being enough to tell a reader which `README.md` a row
+    # is; `path` is what the index shows instead when there is one.
+    blob = R.blob_of(recs, root)
+    out = {"name": _display_name(g, root) or stem, "source": source,
+           "path": R._p(blob, "imported_from") if blob else None}
     if n["type"] == "session":
         turns = [g.nodes[k] for k in g.children(root)
                  if g.nodes[k]["type"] == "turn"]
@@ -845,7 +853,6 @@ def _row_facts(g: R.Graph, recs: list, root: str) -> dict:
                 yield from walk(k)
         out["words"] = sum(len(R.plain_text(g.nodes[k]).split())
                            for k in walk(root))
-        blob = R.blob_of(recs, root)
         out["imported_at"] = R._p(blob, "imported_at") if blob else None
     return out
 
@@ -854,7 +861,7 @@ def render_index(g: R.Graph, recs: list, docs: list, names: dict) -> str:
     """The `default-html/index.html` page: one section per member of
     `records.ROOT_TYPES`, generated rather than hardcoded (docs/roadmap.md,
     v0.2.10 — "the sections are generated from ROOT_TYPES, never
-    hardcoded"). `names` is `view_names(docs)`, the filename-stem map, not
+    hardcoded"). `names` is `view_names(docs, recs)`, the filename-stem map, not
     the display-name index above — the same word means two different
     things one function apart, on purpose, following the driver that
     already used it that way.
@@ -879,13 +886,17 @@ def render_index(g: R.Graph, recs: list, docs: list, names: dict) -> str:
                 return [_when(f.get("first_turn")),
                         _when(f.get("last_turn")),
                         f.get("session_id") or "—",
-                        f.get("source") or "—"]
+                        # The whole path when the blob has one, the basename
+                        # when it does not. Older bases keep working and
+                        # keep reading the way they always did.
+                        f.get("path") or f.get("source") or "—"]
         elif t == "document":
-            cols = ["words", "imported"]
+            cols = ["words", "imported", "source"]
 
             def cells(f):
                 return [str(f.get("words", 0)),
-                        _when(f.get("imported_at"))]
+                        _when(f.get("imported_at")),
+                        f.get("path") or f.get("source") or "—"]
         else:
             # A root type this index has no dedicated columns for yet —
             # reached only by adding a member to ROOT_TYPES, which is
@@ -893,7 +904,7 @@ def render_index(g: R.Graph, recs: list, docs: list, names: dict) -> str:
             cols = ["source"]
 
             def cells(f):
-                return [f.get("source") or "—"]
+                return [f.get("path") or f.get("source") or "—"]
         thead = "".join(f"<th>{_html.escape(c)}</th>" for c in cols)
         trs = []
         for d in rows:
@@ -917,27 +928,95 @@ def render_index(g: R.Graph, recs: list, docs: list, names: dict) -> str:
 
 # -- driver -----------------------------------------------------------------
 
-def view_names(docs) -> dict:
+def _path_component(name: str) -> str:
+    """One path component, made safe to put in a filename.
+
+    Only the component this module *introduces* is sanitised — a stem has
+    always been used as-is, and changing that would move every existing URL
+    for no reason. Anything a sanitiser collapses can collide, which is what
+    the final pass in `view_names` is for.
+    """
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-")
+
+
+def view_names(docs, recs) -> dict:
     """
     Root guid -> the filename stem its views are written under, unique.
 
-    Two documents may now legitimately carry the same original name: storage
-    names are minted guids, so nothing refuses a second `notes.md` the way the
-    old name-keyed storage accidentally did. Without this, the second one's
-    views silently overwrite the first's and `render` reports having written
-    files that are not there — a view that is quietly the wrong document,
-    which is the failure `render` exists to refuse.
+    Two documents may legitimately carry the same original name: storage
+    names are minted guids, so nothing refuses a second `notes.md` the way
+    the old name-keyed storage accidentally did. Without this, the second
+    one's views silently overwrite the first's and `render` reports having
+    written files that are not there — a view that is quietly the wrong
+    document, which is the failure `render` exists to refuse.
 
-    A collision is broken with the root's handle rather than a counter. A
-    counter renumbers when an unrelated document arrives, so every URL in the
-    browser moves; a handle is the document's own and never does. Names that
-    do not collide are left clean, which is the common case.
+    **Three tiers, each reached only when the one before it fails to tell a
+    document apart from every other:**
+
+    1. **the stem alone** — `notes.md` becomes `notes`. The common case, and
+       left clean.
+    2. **the parent directory, then the stem** — two `README.md` files
+       become `alpha-README` and `beta-README`. This tier is what
+       `imported_from` bought: until a blob recorded a path there was
+       nothing to disambiguate *with*, and a handle was the only answer
+       available.
+    3. **the stem, then the root's handle** — `README-a3f4ddd1`. Unique by
+       construction, and the only tier open to a document whose blob
+       predates `imported_from`, sits at a filesystem root, or has no path
+       at all (a delegated fragment never had one). It is also where **the
+       same path digested twice** lands, which is not a contrived case: it
+       is what `tools/loop.py` does every round, rewriting one file, and no
+       directory can tell two of those apart.
+
+    **The rule all three exist to satisfy: a document's name changes only
+    when a document arrives that it cannot be told apart from.** That is
+    what rules out a counter, which renumbers on the arrival of an
+    *unrelated* document and moves every URL in the browser. It is also why
+    the tier is decided per document rather than per base: a third
+    `README.md` under a second directory named `alpha/` demotes itself and
+    the one it now clashes with, and leaves `beta-README` exactly where it
+    was.
+
+    The final pass is not redundant. Tiers can collide *across* tiers — a
+    document whose stem is literally `alpha-README`, and a second at
+    `alpha/README.md`, produce the same name from tiers 1 and 2 — so any
+    name still shared after the assignment is demoted to tier 3 on both
+    sides. Sanitising a path component (`_path_component`) can produce the
+    same clash, and lands in the same net.
     """
     from collections import Counter
-    stems = {d["guid"]: Path(R._p(d, "source") or d["guid"]).stem for d in docs}
-    clash = {s for s, n in Counter(stems.values()).items() if n > 1}
-    return {g: (f"{s}-{handle(g)}" if s in clash else s)
-            for g, s in stems.items()}
+    stems = {d["guid"]: Path(R._p(d, "source") or d["guid"]).stem
+             for d in docs}
+    # The path is on the blob, never on the root: `imported_from` is an
+    # ingestion fact and lives with the rest of them (`CLAUDE.md`, and
+    # `docs/record-format.md`'s blob section). `blob_of` is the only
+    # supported way to reach it.
+    parents = {}
+    for d in docs:
+        blob = R.blob_of(recs, d["guid"])
+        path = R._p(blob, "imported_from") if blob else None
+        parents[d["guid"]] = _path_component(Path(path).parent.name) \
+            if path else ""
+
+    tier2 = {g: (f"{parents[g]}-{stems[g]}" if parents[g] else None)
+             for g in stems}
+    n1 = Counter(stems.values())
+    n2 = Counter(v for v in tier2.values() if v is not None)
+
+    out = {}
+    for g, stem in stems.items():
+        if n1[stem] == 1:
+            out[g] = stem
+        elif tier2[g] is not None and n2[tier2[g]] == 1:
+            out[g] = tier2[g]
+        else:
+            out[g] = f"{stem}-{handle(g)}"
+
+    shared = {n for n, c in Counter(out.values()).items() if c > 1}
+    for g, name in list(out.items()):
+        if name in shared:
+            out[g] = f"{stems[g]}-{handle(g)}"
+    return out
 
 
 def render_all(st: S.Store):
@@ -965,7 +1044,7 @@ def render_all(st: S.Store):
             if n["type"] in R.ROOT_TYPES
             and n["guid"] not in launched
             and n["guid"] not in delegated]
-    names = view_names(docs)
+    names = view_names(docs, recs)
     written = []
     for doc in sorted(docs, key=lambda d: R._p(d, "source") or d["guid"]):
         root = doc["guid"]

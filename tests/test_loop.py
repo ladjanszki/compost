@@ -4,11 +4,13 @@ test_loop.py — the two traps `tools/loop.py` exists to avoid.
 
 `docs/roadmap.md`, v0.2.6, "the loop, end to end", names them explicitly:
 
-1. **The round filename must be unique per round.** `view_names()`
-   (`src/views.py:372-375`) breaks a stem collision by appending the root's
-   handle to *both* documents, so a second round reusing one name silently
-   renames the first round's view out from under whatever URL was already
-   open.
+1. **The round filename must be unique per round.** `view_names()` breaks a
+   stem collision by appending the root's handle to *both* documents, so a
+   second round reusing one name silently renames the first round's view out
+   from under whatever URL was already open. Still true after the three-tier
+   naming arrived: a round rewrites *the same path*, so the directory cannot
+   tell two rounds apart either and both land on the handle — which is
+   exactly the tier-3 case, reached here rather than contrived.
 2. **`digest`'s printed `root <8 hex>` is a display prefix, not a guid.** The
    loop needs the whole thing for the next round's `responds_to`, and there is
    no machine-readable surface for it — `root_of()` reads it back out of the
@@ -86,7 +88,7 @@ def main():
             recs, _ = st.load()
             docs = [r for r in recs if r["record"] == "node"
                     and r["type"] in R.ROOT_TYPES]
-            names = V.view_names(docs)
+            names = V.view_names(docs, recs)
             stems = set(names.values())
             return (len(docs) == 2 and len(stems) == 2
                     and not any(s == "round" for s in stems),
