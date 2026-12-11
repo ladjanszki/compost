@@ -1180,3 +1180,49 @@ two unrelated-looking failures: an AoTA alignment denominator that had
 silently grown, and a `--no-follow` case counting roots from the wrong base.
 The three sites now assert the exit code. A test that ignores the exit status
 of its own setup is a test that can be set up wrong.
+
+## View filenames come from the path, in three tiers, and a counter is still refused
+
+**Decided 2026-12-11, and it is the first thing `imported_from` paid for.**
+Until a blob recorded a path there was nothing to disambiguate two
+`README.md` files *with*, so `view_names` had exactly two options: the stem,
+or the stem plus the root's handle. Every clash took the second, and
+`README-a3f4ddd1.html` tells a reader nothing — which is tolerable in a base
+holding one project's documents and useless in a base holding everything.
+
+Three tiers now, each reached only when the one before it fails to separate a
+document from every other: the bare stem; the parent directory and the stem;
+the stem and the handle.
+
+**The rule all three exist to satisfy is a stability rule, not a readability
+one:** *a document's name changes only when a document arrives that it cannot
+be told apart from.* That is the same argument the handle won on originally —
+the docstring has said since v0.2.10 that a counter "renumbers when an
+unrelated document arrives, so every URL in the browser moves" — and it is
+why the tier is decided **per document** rather than per base. A third
+`README.md` under a second directory named `alpha/` demotes itself and the one
+it now clashes with, and `beta-README` does not move.
+
+A counter is still refused, and now it is refused by a test rather than by
+the argument alone. `tests/test_views.py` asserts the stability rule directly
+with a before/after pair, and replacing all three tiers with a counter fails
+it along with three others.
+
+**Two cases found while building it, both kept as tests.**
+
+- **Tiers can collide across tiers.** A document whose stem is literally
+  `alpha-README`, and a second at `alpha/README.md`, produce the same string
+  from tier 1 and tier 2. A final pass demotes any still-shared name on both
+  sides — not redundant, and the same net catches a collision created by
+  sanitising a path component for use in a filename.
+- **The same path digested twice cannot be separated by its directory**, so it
+  lands on the handle. Not contrived: it is what `tools/loop.py` does every
+  round, rewriting one file, and `tests/test_loop.py` reproduces it as the
+  trap `round_name()` exists to dodge. The tier-3 fallback is therefore
+  load-bearing rather than a formality, as it also is for every blob written
+  before `imported_from` existed.
+
+**The index shows the whole path in both row types**, falling back to the
+basename when a blob has none. Only the component this module *introduces*
+is sanitised; a stem has always been used as-is, and changing that would move
+every existing URL for no reason at all.

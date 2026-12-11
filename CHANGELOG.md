@@ -66,8 +66,43 @@ setup is a test that can be set up wrong.
 
 Five sabotages run: each mint site stripped of the field, the path reduced to
 a basename again (the pre-change behaviour), the guard removed, `enclosing`
-made inclusive, and a fragment given a path it never had. Board: 26 suites,
-`test_store` 12 → 15, `test_digest` 17 → 20, `test_aota` 18 → 19.
+made inclusive, and a fragment given a path it never had.
+
+**The views spend it: page filenames come from the path, in three tiers.**
+This is the first thing `imported_from` paid for, and the readability problem
+it fixes is the one a central base creates — `README-a3f4ddd1.html` tells a
+reader nothing, which was tolerable while a base held one project's documents.
+A stem nothing collides with is left clean; a shared stem is broken by the
+parent directory (`alpha-README`, `beta-README`); and only when that still
+does not separate two documents is the handle used.
+
+**The tiers exist for a stability rule, not a readability one:** *a document's
+name changes only when a document arrives that it cannot be told apart from.*
+That is the argument the handle won on in v0.2.10 — a counter "renumbers when
+an unrelated document arrives, so every URL in the browser moves" — and it is
+why the tier is decided per document, so a third `README.md` under a second
+`alpha/` renames the two that now clash and leaves `beta-README` where it was.
+The rule is now asserted by a before/after test rather than resting on the
+argument; a counter fails it, along with three other properties.
+
+Two cases turned up while building it, both kept as tests. **Tiers can collide
+across tiers** — a stem that is literally `alpha-README` against a
+`README.md` under `alpha/` — so a final pass demotes any still-shared name on
+both sides. And **the same path digested twice cannot be separated by its
+directory**, which is not contrived: it is what `tools/loop.py` does every
+round, and `tests/test_loop.py` already reproduced it as the trap
+`round_name()` dodges. Tier 3 is load-bearing, not a formality — it is also
+the only tier open to every blob written before `imported_from` existed.
+
+The index now shows the whole path in both row types, falling back to the
+basename when a blob has none. `view_names` takes `recs` as a second argument,
+since the path is on the blob and `blob_of` is the only supported way there.
+Five more sabotages run: each tier removed in turn, the cross-tier demotion
+pass removed, the index reverted to the basename, and a counter installed in
+place of all three tiers.
+
+Board: 26 suites, `test_store` 12 → 15, `test_digest` 17 → 20, `test_aota`
+18 → 19, `test_views` 25 → 31.
 
 ## v0.3.1 — 2026-12-10 — the cost estimate, and a lost handle
 
