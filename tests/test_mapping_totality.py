@@ -7,7 +7,7 @@ hashing the source object if the record holds everything the object held.
 Where the mapping drops a key, the two diverge invisibly — the dropped key is
 not in the record to be missed. Three such drops were found and fixed in
 v0.2.13: `thinking.signature`, `toolcall.caller`, and structure inside a
-list-shaped `tool_result.content` (docs/roadmap.md, "v0.2.13 — the fold",
+list-shaped `tool_result.content` (docs/version-decisions.md, "v0.2.13 — the fold",
 build step 4).
 
 The property, stated once rather than per violation:

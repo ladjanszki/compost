@@ -17,7 +17,7 @@ Bare `compost layer` is static help: the registry of what *can* be built, not
 a report on the base. There is no `drop`, no bookkeeping of what has been
 built, and no declaration written into the graph — running a builder twice
 produces two complete sets of records and removes neither, which is the
-governing decision this whole release is built on (docs/roadmap.md).
+governing decision this whole release is built on (docs/version-decisions.md).
 """
 import re
 import uuid
@@ -29,11 +29,11 @@ from . import store as S
 
 # -- concept-map: block -> concept, the first layer that calls a model -----
 #
-# docs/roadmap.md, "v0.3.0 -- the talks-about layer". Everything below this
+# docs/version-decisions.md, "v0.3.0 — the talks-about layer". Everything below this
 # banner and above `BUILDERS` belongs to `compost layer concept-map`.
 
 # Query-time filter, not an import-time one -- digest keeps every block's
-# text regardless (CLAUDE.md, "digest everything; filter at query time"),
+# text regardless (CLAUDE.md, "Digest everything the file holds; filter at query time"),
 # and widening this constant reclassifies without re-importing anything.
 # Measured 2026-09-15 against the 520-document corpus: with CodeBlock and
 # BlockQuote included, 14,298 blocks; without, 12,296 -- exactly the corpus's
@@ -49,7 +49,7 @@ CLASSIFIABLE = {"Para", "Plain", "ListItem", "Header"}
 # p99.9 1,072) -- 7.5x the corpus's own p99.9, ~2,000 estimated tokens (well
 # under a third of a typical ~6,800-token batch), and 0.6% of the
 # 1,350,840-character block the human's own base really holds. Do not re-pick
-# this without a new measurement; see docs/roadmap.md.
+# this without a new measurement; see docs/version-decisions.md.
 SIZE_CAP = 8000
 
 # Measured 2026-09-11 against the human's own notes: batch 100 is
@@ -57,7 +57,7 @@ SIZE_CAP = 8000
 # current context window. A first-class, reportable parameter
 # (`--batch-size`), not a hidden constant: a number that changes the call
 # count by 46x between 1 and 100 is the number an operator most needs to see
-# before committing (docs/roadmap.md, "batching is not an optimisation").
+# before committing (docs/version-decisions.md, "batching is not an optimisation").
 DEFAULT_BATCH_SIZE = 100
 
 # Named in the prompt's own topic list and in every fixture response. Change
@@ -75,7 +75,7 @@ class ConceptMapError(Exception):
 
     Always means the same thing as every refusal in this tool: nothing was
     written. Raised for a root that is not a concept map, and for a batch
-    response that fails one of the three cheap checks (docs/roadmap.md,
+    response that fails one of the three cheap checks (docs/version-decisions.md,
     decision 8) -- a short count, an unknown label, or an id nobody sent.
     """
 
@@ -188,7 +188,7 @@ def _ancestor_lines(nodes: dict, parent_of: dict, guid: str) -> tuple:
     """The heading/bullet chain above `guid`, root-most first, indented.
 
     "The block arrives with its ancestor path, rendered as the heading and
-    bullet chain above it" (docs/roadmap.md) -- v0.2.16 and v0.2.17 made this
+    bullet chain above it" (docs/version-decisions.md) -- v0.2.16 and v0.2.17 made this
     a single walk, by making a heading contain its own section and a list
     item contain what follows it. Only `Header` and `ListItem` ancestors are
     shown; anything else in between (a `Div`, a `BulletList`) is walked
@@ -385,7 +385,7 @@ _LINE_RE = re.compile(r"^\[(\d+)\]\s*(.+?)\s*$")
 
 
 def _parse_response(text: str, sent_ids: list, label_index: dict) -> list:
-    """The three cheap checks (docs/roadmap.md, decision 8), in order: the
+    """The three cheap checks (docs/version-decisions.md, decision 8), in order: the
     count matches, every label is one the map names, every id was sent.
     Raises `ConceptMapError` -- loudly, and before anything is written --
     the instant any one of them fails."""
@@ -738,7 +738,7 @@ def build(st, name: str, by: str) -> dict:
 
     This does NOT look at what a previous run wrote. Running it twice produces
     two complete sets of records and removes neither. That is deliberate: see
-    docs/roadmap.md, "the tool does not hold your hand".
+    docs/version-decisions.md, "the tool does not hold your hand".
     """
     recs, _ = st.load()
     r = BUILDERS[name][by](recs, name, by)
@@ -794,7 +794,7 @@ def _main_concept_map(st: S.Store, opts: list) -> int:
             return 0
 
         if not prompt_guid:
-            # docs/roadmap.md names a `used` edge from the run to a prompt
+            # docs/version-decisions.md names a `used` edge from the run to a prompt
             # root but never specifies how the CLI learns which document
             # that is. --map is explicit for the same reason; --prompt is
             # made explicit here too, rather than guessed by filename or

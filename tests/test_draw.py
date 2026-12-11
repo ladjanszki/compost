@@ -2,7 +2,8 @@
 """
 test_draw.py — what `compost draw` promises.
 
-`docs/roadmap.md` ("v0.2.7 — a graph view") is the spec, and its central
+`docs/decisions.md`, "`compost draw` defaults to `twopi`" is the
+reasoning, and its central
 claim is the one property this suite protects hardest: **the DOT is always
 written, and SVG is never a precondition for it** — that is what keeps the
 graphviz binary optional at all. Everything else here follows the same shape
@@ -120,7 +121,7 @@ def main():
 
         def dot_always_written_sabotaged():
             # SABOTAGE. A `draw` that only writes the DOT once the SVG has
-            # already succeeded — exactly the bug docs/roadmap.md forbids
+            # already succeeded — exactly the bug docs/version-decisions.md forbids
             # ("never make SVG a precondition for writing DOT"). Wholesale
             # function replacement, same technique test_response.py uses on
             # `_structural_gaps`.
@@ -249,7 +250,7 @@ def main():
             # guid gets its hyphens escaped to `&#45;` on the way into the
             # SVG (graphviz's own writer, not this module's), so raw text
             # containment on at least one guid must fail even though the
-            # XML-parsed id matches exactly. docs/roadmap.md, "the guid is
+            # XML-parsed id matches exactly. docs/version-decisions.md, "the guid is
             # not in the SVG bytes".
             raw_svg = D.render_svg(dot_text, ENGINE)
             probe = next(iter(node_guids))
@@ -287,7 +288,7 @@ def main():
             # SABOTAGE. `twopi` — the default engine — ignores clusters
             # entirely (measured: 0 cluster elements against 4 from `dot` on
             # the same file), so one sneaking back in would be invisible
-            # work rather than a loud failure. docs/roadmap.md, "Not
+            # work rather than a loud failure. docs/version-decisions.md, "Not
             # `subgraph cluster_` per root."
             real_fn = D.build_dot
 
@@ -419,7 +420,7 @@ def main():
             # is about to overwrite, rather than everything it did not just
             # write) would leave. "draw owns its stale sweep" exists to
             # prevent exactly this, the same way `render_all` sweeps
-            # `views/`. docs/roadmap.md, "v0.2.7 — a graph view".
+            # `views/`. docs/decisions.md, "`compost draw` defaults to `twopi`".
             D.draw(st, None, ENGINE)
             stray = st.graphviz / "leftover-from-a-deleted-document.dot"
             stray.write_text("digraph stale {}\n")

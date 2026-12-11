@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 llm.py — the one seam. Everything in this project that reaches a model goes
-through here, and nothing else may (`docs/roadmap.md`, "the first LLM call in
+through here, and nothing else may (`docs/version-decisions.md`, "the first LLM call in
 this project" — guarantee 14, a grep test the same shape as `READER`'s).
 
 `ask()` is the only function that performs a network call, and it is always
@@ -246,7 +246,8 @@ def estimate_tokens(text: str) -> int:
 
     Still an estimate, and every caller must label it as one: no offline
     *exact* count is available for the model families this project targets.
-    `TODO.md`, "The cost estimate" carries the tables and the trigger for
-    revisiting.
+    `docs/decisions.md`, "The token estimate counts pre-tokens" and "Prices
+    are fetched, not tabled", carry the measurements; `TODO.md`, "The cost
+    estimate" carries only the trigger for revisiting them.
     """
     return max(1, round(len(_PRETOKEN.findall(text)) * _PRETOKEN_TO_TOKEN))

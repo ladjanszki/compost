@@ -18,7 +18,7 @@ scheme is exercised on a bare clone too. The curated fixture it mirrors is
 measures against whatever material is actually on disk and states the tier.
 
 Running the builder twice is supposed to produce two full sets of records,
-neither removed — that is the design (docs/roadmap.md, "the tool does not
+neither removed — that is the design (docs/version-decisions.md, "the tool does not
 hold your hand"), and property 1 is what stops a later reader "fixing" it.
 """
 import contextlib

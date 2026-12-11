@@ -171,7 +171,7 @@ def main():
         case("refuses outside a base, same message as any other command",
              not_a_base_refuses)
 
-    # -- compost-name (docs/roadmap.md, v0.2.10) -------------------------
+    # -- compost-name (docs/version-decisions.md, v0.2.10) -------------------------
     with tempfile.TemporaryDirectory() as d2:
         base2 = Path(d2) / "base"
         S.Store.init(base2)

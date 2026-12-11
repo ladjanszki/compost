@@ -28,7 +28,7 @@ is silent rather than loud:
   reader would not look. v0.2.8 added this ahead of a read-only SQL view
   beside this one — a directory is meaning, and a subdirectory visible to one
   reader and not the other is a silent disagreement about the graph
-  (docs/roadmap.md, "graph/ becomes flat by rule").
+  (docs/version-decisions.md, "graph/ becomes flat by rule").
 
 The loaded file list is returned rather than hidden, because the failure mode
 of "everything in graph/ is the graph" is surprise about what was in there.
@@ -151,8 +151,8 @@ class Store:
         # A peer of graph/, storage/ and views/, not a subdirectory of
         # views/: an HTML view will eventually *embed* this output, so it is
         # an input to `render` rather than one of its products — the same
-        # direction storage/ feeds graph/. See docs/roadmap.md,
-        # "v0.2.7 — a graph view".
+        # direction storage/ feeds graph/. See docs/decisions.md,
+        # "`compost draw` defaults to `twopi`".
         return self.base / "graphviz"
 
     # -- writing -----------------------------------------------------------
@@ -162,7 +162,7 @@ class Store:
         `graph/` is flat by rule: a subdirectory is meaning, and
         `docs/decisions.md` already says filenames carry none — so `relpath`
         must name a bare file directly under `graph/`, and this refuses
-        rather than creating one, on purpose (docs/roadmap.md, "graph/
+        rather than creating one, on purpose (docs/version-decisions.md, "graph/
         becomes flat by rule"). Checked by comparing `dest.parent` to
         `self.graph` rather than scanning for a separator character, so it
         also catches `..` and anything else that would land outside it.
@@ -271,7 +271,7 @@ class Store:
 # --------------------------------------------------------------------------
 
 # The three values `--mutability` accepts, and the only three — declared at
-# creation, never changed. docs/design-0.3.0.md §0, §2; docs/roadmap.md,
+# creation, never changed. docs/design-0.3.0.md §0, §2; docs/version-decisions.md,
 # "AoTA".
 MUTABILITIES = ("immutable", "append-only", "mutable")
 
@@ -366,7 +366,7 @@ def _structural_gaps(plans, known_guids: set) -> list[tuple[str, str, str, str]]
     written — can be sabotaged in isolation in the test suite: patch this to
     always return `[]` and a batch with a broken `responds_to` writes a
     dangling edge straight into the graph, which is exactly the failure this
-    exists to prevent (`docs/roadmap.md`, "the conversation loop").
+    exists to prevent (`docs/version-decisions.md`, "the conversation loop").
     """
     out = []
     for src, _, recs, _, _, _, _ in plans:
@@ -418,7 +418,7 @@ def _digest(s: Store, route: str, args: list[str], prog: str,
     """
     if updates is not None:
         # `mutable` and `append-only` roots take different shapes of update
-        # (docs/design-0.3.0.md §7, §9; docs/roadmap.md, "TA"): an
+        # (docs/design-0.3.0.md §7, §9; docs/version-decisions.md, "TA"): an
         # `append-only` root gets `_digest_update`'s delta, sharing every
         # unchanged block; a `mutable` root gets `_digest_revision`'s whole
         # new tree, chained by one `revision_of` edge. `main()` has already
@@ -590,7 +590,7 @@ def _digest(s: Store, route: str, args: list[str], prog: str,
               f"({n} nodes, {len(recs) - n} edges, "
               # The whole guid, not an 8-character prefix: `lookup` refuses a
               # prefix outright, so printing one here handed back a string you
-              # could not paste back into the tool. docs/roadmap.md, v0.2.9.
+              # could not paste back into the tool. docs/version-decisions.md, v0.2.9.
               f"root {root}, blob {guid}){via}")
         if dup:
             # Not an error. Storage is a blob store and the same bytes may
@@ -960,7 +960,7 @@ def main(argv):
                 print(f"  unknown --mutability {mutability!r}; expected one "
                       f"of {', '.join(MUTABILITIES)}")
                 return 2
-            # The one route with a derivable default (docs/roadmap.md,
+            # The one route with a derivable default (docs/version-decisions.md,
             # "AoTA"): a transcript's own filename can name the session it
             # already belongs to. Not acted on — omitting `--updates` still
             # mints a second root, silently, exactly as before — only
@@ -977,7 +977,7 @@ def main(argv):
                               f"of minting a second root")
         else:
             # The user names the root because "which of fifty README.md
-            # files" has no safe automatic answer (docs/roadmap.md, "AoTA").
+            # files" has no safe automatic answer (docs/version-decisions.md, "AoTA").
             recs, _ = s.load()
             nodes = {r["guid"]: r for r in recs if r["record"] == "node"}
             target = nodes.get(updates)
@@ -1000,7 +1000,7 @@ def main(argv):
             # matching machinery: `_digest_update`'s delta append for
             # `append-only`, `_digest_revision`'s whole-new-tree-plus-
             # `revision_of` for `mutable` (docs/design-0.3.0.md §7, §9;
-            # docs/roadmap.md, "TA"). Through v0.2.15 `mutable` was refused
+            # docs/version-decisions.md, "TA"). Through v0.2.15 `mutable` was refused
             # here outright, because the revision machinery did not exist
             # yet — this is the release that lifts that refusal.
         return _digest(s, route, files, prog, follow,
@@ -1029,7 +1029,7 @@ def main(argv):
         # dangling edge would make a broken base harder to debug, not safer.
         # It is also not gated on `compost layer` having been rebuilt: on a
         # base where the citation layer is stale, this under-reports rather
-        # than lies — an accepted risk, recorded in docs/roadmap.md.
+        # than lies — an accepted risk, recorded in docs/version-decisions.md.
         nodes = {r["guid"]: r for r in recs if r["record"] == "node"}
         edges = [r for r in recs if r["record"] == "edge"]
 
@@ -1037,7 +1037,7 @@ def main(argv):
                   if e["type"] == "contains"}
         # v0.2.14: a prose block's `contains` chain now ends at a delegated
         # `document` rather than at a `session` — that document is a root
-        # nobody contains (`docs/roadmap.md`, "the recursion made explicit")
+        # nobody contains (`docs/version-decisions.md`, "the recursion made explicit")
         # and it carries no `source` of its own. `delegated_by` is the
         # reverse of the edge that reached it, document guid -> the turn
         # that delegated to it, so `where` can step back onto the turn's own
@@ -1111,7 +1111,7 @@ def main(argv):
             retracted once the real target arrives — so a citer reachable
             only through a placeholder is reported too, labelled apart, or
             `lookup` would say "nothing cites this" about a block that is
-            cited (docs/roadmap.md).
+            cited (docs/version-decisions.md).
             """
             direct = cites_by_dest.get(guid, [])
             indirect = []

@@ -2,7 +2,7 @@
 
 **Status: working document, jointly edited.** Same rules as
 `design-0.3.0.md`: a section is either **SETTLED** — reason attached, ready to
-be lifted into `roadmap.md` as a version — or **OPEN**, with the options named
+be lifted into `version-decisions.md` as a version — or **OPEN**, with the options named
 and what each one blocks. Nothing sits here unmarked.
 
 **As of 2026-12-08 three sections are open** (§5 which ontology goes first, §6

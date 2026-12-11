@@ -64,7 +64,7 @@ and comma-bearing fence info strings.
 > **Superseded in two places, kept for the reasoning.** The syntax is
 > **`[-](#<guid>)`**, a markdown link — not `{@a1b2c3d4}`, which was an
 > intermediate step that was never shipped. And the migration **does not rewrite
-> the old corpus**; see `docs/roadmap.md` v0.2.5 and *Reading a v0.1 `.dj`*
+> the old corpus**; see `docs/version-decisions.md` v0.2.5 and *Reading a v0.1 `.dj`*
 > below. The argument about `{#x}` meaning the wrong thing is what led to both,
 > and stands.
 
@@ -554,7 +554,7 @@ strategy 2, when *walk* arrives, is only the attribute-borne facts.
 
 # v0.2.4 — the layer mechanism
 
-Everything below was settled while designing v0.2.4 and v0.2.5. `docs/roadmap.md`
+Everything below was settled while designing v0.2.4 and v0.2.5. `docs/version-decisions.md`
 has the plan; this file has the reasons that were not obvious.
 
 ## Guids stay UUIDv4, including for derived records
@@ -616,7 +616,7 @@ duplicates at scale under this design. Writing the hash now and acting on it
 later means the evidence is there the day someone sits down to design that
 layer; acting on it now would mean guessing the policy before there is
 material to guess from, and re-deciding it once real accumulation shows the
-guess was wrong. `docs/roadmap.md`, v0.2.8, is where the accumulated
+guess was wrong. `docs/version-decisions.md`, v0.2.8, is where the accumulated
 duplicates are meant to finally become legible — grouped by `content_hash`,
 by `created_at`, by `tool_version` — and that grouping is the first use this
 field is expected to have.
@@ -808,7 +808,7 @@ discover missing.
 
 ## The concept-map answer format: a line per fragment, measured against a real model
 
-`docs/roadmap.md`'s v0.3.0 draft chose a line format (`[id] label`) over JSON
+`docs/version-decisions.md`'s v0.3.0 draft chose a line format (`[id] label`) over JSON
 on a guess — "a cheap model follows it more reliably" — and said so in
 writing, with `prompts/concept-map.md`'s `version` field left there for
 exactly the moment this got measured.
@@ -1229,7 +1229,7 @@ every existing URL for no reason at all.
 
 ## Risks accepted without mitigation
 
-**Moved here from `docs/roadmap.md` on 2026-12-11, unedited.** Every item
+**Moved here from `docs/version-decisions.md` on 2026-12-11, unedited.** Every item
 below was found, considered and deliberately not fixed, which makes each
 one a decision with a reason — this file, not a roadmap.
 
@@ -1326,7 +1326,8 @@ nothing is coordinated either.
 ## `compost draw` defaults to `twopi`, and graphviz stays optional
 
 **Measured 2026-08-26 against a real base, graphviz 14.1.2.** Drained from
-`docs/roadmap.md`, "v0.2.7 — a graph view", 2026-12-11.
+the roadmap's v0.2.7 section, 2026-12-11 — landing this entry is what
+removed it.
 
 **`dot` cannot be the engine, and that is the finding that shaped the
 release.** On graphs shaped like compost's — a `contains` tree plus a `next`

@@ -574,7 +574,7 @@ of them is refused, not rendered** (principle 11).
 11. Both hashes **recompute** — `record_hash` from `[type, params, content]`,
     `record_subtree_hash` from the fold over `contains`/`next` — v0.2.13, and
     the first assertion here that verifies content rather than structure
-    (`docs/roadmap.md`, "v0.2.13 — the fold").
+    (`docs/version-decisions.md`, "v0.2.13 — the fold").
 12. **`derived_from` is irreflexive and acyclic.** v0.2.14, and it is here
     because the edge was aligned with `prov:wasDerivedFrom`: PROV binds
     derivation to being irreflexive and acyclic, so borrowing the name means

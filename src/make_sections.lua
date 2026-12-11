@@ -5,7 +5,7 @@
 --
 -- `--section-divs` does not reach the JSON writer (it is an HTML writer
 -- option only); this Lua filter is the one documented way to get the same
--- shape out of `pandoc -t json`. See docs/roadmap.md, "v0.2.16 — TA:
+-- shape out of `pandoc -t json`. See docs/version-decisions.md, "v0.2.16 — TA:
 -- revisions, and structure that means something".
 --
 -- `numbering = true`: measured against the corpus, this is what moves a

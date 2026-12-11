@@ -19,7 +19,7 @@ in v0.2 lives in it.
 > block attribute opening a list item, so 767 handles never reach the AST. The
 > corpus assigns **6,601** handles outside code fences, all distinct, zero
 > collisions, and `tools/dj_prepare.py` recovers every one. The *159 cited
-> handles* was right to the digit all along. See `docs/roadmap.md`, "The reader
+> handles* was right to the digit all along. See `docs/version-decisions.md`, "The reader
 > drops a list item's handle". Without a migration, v0.2 is a nicer program that knows nothing,
 and every handle in `CLAUDE.md`, in `docs/`, in commit messages and in the
 conversations themselves points at nothing.

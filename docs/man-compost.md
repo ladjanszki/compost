@@ -209,7 +209,7 @@ Whatever pandoc invocation produced the file stays outside the tool, where the
 person who wrote it can inspect and tune it.
 
 **`claude-code-response` digests one round of the conversation loop** —
-`docs/roadmap.md`, "the conversation loop". Its input is not the bare envelope
+`docs/version-decisions.md`, "the conversation loop". Its input is not the bare envelope
 `claude --print --output-format json` prints, but a one-key wrapper naming
 what it answers:
 
@@ -430,7 +430,7 @@ Nothing structural excludes it, which is why choosing it has to be deliberate.
 **Running it twice writes two complete sets of records.** `layer` does not
 read what a previous run wrote, so nothing is deduplicated and nothing is
 removed — the same governing decision as everywhere else in this tool: it
-does not hold your hand. See `docs/roadmap.md`.
+does not hold your hand. See `docs/version-decisions.md`.
 
 #### concept-map --map=GUID [--prompt=GUID] [--cost-calculation] [--model=NAME] [--batch-size=N]
 
@@ -561,7 +561,7 @@ missing handle, naming two different placeholders).
 This does not rebuild the citation layer, and is not gated on it having been
 rebuilt. On a base where a citing document arrived after the last
 `compost layer citation`, this **under-reports rather than lies** — an
-accepted risk, recorded in `docs/roadmap.md`.
+accepted risk, recorded in `docs/version-decisions.md`.
 
 Unlike `render`, this does **not** require `check` to pass. A view asserts the
 whole graph is sound; a lookup answers one question from what is on disk, and
@@ -658,7 +658,8 @@ compost's `contains` tree plus `next` chain, and again on a single
 second and is the measured fastest engine at scale; `sfdp` is available for a
 citation-heavy graph that has stopped being tree-shaped, and `dot` for a
 small scoped subgraph where hierarchy is worth the wait. See
-`docs/roadmap.md`, "v0.2.7 — a graph view", for the measurements.
+`docs/decisions.md`, "`compost draw` defaults to `twopi`", for the
+measurements.
 
 v1 draws everything: every node, every edge, no collapsing policy. A whole
 base is thousands of nodes, so the first picture is unreadable *as a
@@ -836,7 +837,7 @@ citation layer is stale, and nothing rebuilds it for you — `lookup` and any
 future view under-report on a base where a citing document arrived after the
 last `compost layer citation`. There is no `drop`, no deduplication of what a
 rerun produces, and no way to shrink a base other than deleting a whole graph
-file. All deliberate: see `docs/roadmap.md`, "the tool does not hold your
+file. All deliberate: see `docs/version-decisions.md`, "the tool does not hold your
 hand".
 
 **Views carry their full meaning to djot, HTML and markdown only.** Handles,

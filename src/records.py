@@ -86,7 +86,7 @@ def edge_hash(e: dict) -> str:
 #
 # Both are top-level record fields, beside `guid`, `created_at` and
 # `tool_version` — never inside `params`, which would put a hash inside its
-# own input. docs/roadmap.md, "v0.2.13 — the fold".
+# own input. docs/version-decisions.md, "v0.2.13 — the fold".
 
 def record_hash(rec: dict) -> str:
     """A node's own hash: SHA-256 over canonical `[type, params, content]`.
@@ -147,7 +147,7 @@ def refresh_fold(records: list, root: str) -> list:
     """Recompute `record_subtree_hash` (and, idempotently, `record_hash`)
     for a root's whole file, in place, after an append.
 
-    This is the fix `docs/roadmap.md` ("AoTA") specifies for `check()`'s
+    This is the fix `docs/version-decisions.md` ("AoTA") specifies for `check()`'s
     eleventh assertion failing on every append: appending mints new tail
     nodes with their own hashes already correct, but the root's own fold
     summarised only the *old* children, and nothing that reads the graph
@@ -190,7 +190,7 @@ def align(old_recs: list, old_root: str, new_recs: list, new_root: str
     Returns `(prefix, total)`, where `total` is the number of nodes the walk
     reaches in the **older** tree and `prefix` is how many of those matched,
     from the front, before the first mismatch or the shorter walk ran out.
-    Report this pair, never a bare percentage — `docs/roadmap.md` names the
+    Report this pair, never a bare percentage — `docs/version-decisions.md` names the
     exact failure this project has made four times: reporting `prefix` as a
     fraction of the *newer* tree, or of nodes reached by a narrower walk,
     reads as "100%" while covering half the graph.
@@ -199,7 +199,7 @@ def align(old_recs: list, old_root: str, new_recs: list, new_root: str
     delegate their markdown prose to a separate document tree each; a walk
     over `contains`/`next` alone never reaches any of it and silently
     measures half the graph while reporting the number as if it were whole
-    (docs/roadmap.md, "AoTA", guarantee 8).
+    (docs/version-decisions.md, "AoTA", guarantee 8).
     """
     def walk(records, root):
         g = Graph(records)
@@ -298,7 +298,7 @@ def _list_item(b: Builder, item: list) -> str:
     Plain-versus-Para is precisely how pandoc encodes list tightness. Since
     v0.2.17 that same node also carries `item_rest`'s blocks as `contains`
     children, when there were any — the list-hoisting case, v0.2.16's
-    Header/section move one level down (docs/roadmap.md, "the list item is a
+    Header/section move one level down (docs/version-decisions.md, "the list item is a
     container too").
     """
     if len(item) == 1 and item[0]["t"] in ("Plain", "Para"):
@@ -341,7 +341,7 @@ def _row(b: Builder, row) -> str:
 # `make_sections` (applied in the reader, `src/markdown.py`) wraps every
 # heading in a `Div(attr, [Header, ...rest])`. v0.2.16 does not keep that
 # shape: the container is the `Header`, not the `Div` — decided by the human
-# against this module's first draft, and measured afterwards (docs/roadmap.md,
+# against this module's first draft, and measured afterwards (docs/version-decisions.md,
 # "TA"). `hoist` absorbs the Div into its own Header, which becomes the
 # parent of `rest`; `unhoist` is its exact inverse. Neither function is the
 # identity on its own input — a plain, unsectioned block list hoists to
@@ -364,7 +364,7 @@ def _row(b: Builder, row) -> str:
 # v0.2.17 adds a third, `item_rest`, for the same reason one level down: a
 # list item whose leading Plain/Para is followed by nothing but lists has
 # that logical parent stored as a *sibling* of its own sub-list, the same
-# defect sections fixed for headings (docs/roadmap.md, "the list item is a
+# defect sections fixed for headings (docs/version-decisions.md, "the list item is a
 # container too"). `_hoist_item`, below, is the ListItem analogue of
 # `_hoist_block`'s section case on the way in — scoped to a
 # `BulletList`/`OrderedList` item rather than to a block type, because
@@ -588,8 +588,7 @@ def _block(b: Builder, blk: dict) -> str:
         # `pandoc-ast` route's own raw AST, which is never hoisted at all
         # (nothing in it matches `_is_section_div`). `params["section_attr"]`
         # keeps the div's own attr, which `make_sections` moved the
-        # identifier onto — losing it would make `unhoist` not an inverse
-        # (docs/roadmap.md, "two facts").
+        # identifier onto — losing it would make `unhoist` not an inverse.
         params = {"level": c[0], "attr": c[1]}
         section_attr = blk.get("section_attr")
         if section_attr is not None:
@@ -1113,7 +1112,7 @@ def check(records: list) -> list[str]:
 
     # Twelfth assertion: `derived_from` is irreflexive and acyclic — the two
     # of PROV-O's `wasDerivedFrom` binding constraints v0.2.14 holds
-    # (`docs/roadmap.md`, "the recursion made explicit"; the third, that the
+    # (`docs/version-decisions.md`, "the recursion made explicit"; the third, that the
     # source pre-exists the target, is explicitly NOT enforced — `created_at`
     # is audit metadata, not a semantic clock, so there is nothing to order
     # by). Checked over every `derived_from` edge in the base, not only the
@@ -1262,7 +1261,7 @@ def blobs_of(records, root: str) -> list:
     Every `blob` node a root was derived from, oldest first by `imported_at`.
 
     An AoTA root accumulates one `derived_from` edge per re-ingest — storage
-    does not deduplicate (docs/roadmap.md, "AoTA"): a second ingest stores the
+    does not deduplicate (docs/version-decisions.md, "AoTA"): a second ingest stores the
     whole grown file again as a second blob, and the first stays exactly as
     reachable as it always was. `blob_of()`, below, is the common case —
     "which bytes are current" — and this is the general one, for a caller

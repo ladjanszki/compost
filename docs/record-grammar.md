@@ -285,7 +285,7 @@ to"* — input to node; a display name answers *"what should be shown for
 this node"* — node to string. Opposite directions, and overloading them
 would put display names inside `lookup`'s resolver. Unlike `alias` and
 `unresolved_citation`, `display_name` carries no top-level provenance of its
-own — the naming edge's `created_at` is what the view sorts by (docs/roadmap.md,
+own — the naming edge's `created_at` is what the view sorts by (docs/version-decisions.md,
 v0.2.10, "the newer created_at wins"). Nothing in `src/` writes one; only the
 view reads them, and `extras/compost_name.py` is the writer.
 
@@ -375,7 +375,7 @@ both guids — never by `layer`, and never carrying `by` (see §2): a citation m
 legitimately dangle and gets a placeholder, but a `responds_to`/`next` endpoint
 that resolves to nothing is a bug in whatever wrote the wrapper file, and
 `store._digest` refuses the whole batch rather than writing it (§5, and
-`docs/roadmap.md`, "the conversation loop").
+`docs/version-decisions.md`, "the conversation loop").
 
 **Neither edge is `contains`, and there is no container node joining the two
 roots.** `check`'s parent count (§5.3) is counted from `contains` alone, so a
@@ -546,7 +546,7 @@ wrapper answering a *root* already in the base — not a block, since a block is
 already the source of its own pandoc-ast `next` edge and `Graph._next` keys the
 whole chain by source alone (`src/records.py:302`); pointing the wrapper at one
 was tried while writing this fixture and broke `check` immediately, which is
-exactly the accepted risk `docs/roadmap.md` names as *"`Graph._next` is
+exactly the accepted risk `docs/version-decisions.md` names as *"`Graph._next` is
 layer-blind"*, confirmed rather than merely asserted. `display` / `names` is
 exercised the same way again: `build()` hand-writes a `display_name` node and
 its `names` edge straight into `graph/`, the only path anything ever mints one

@@ -5,7 +5,7 @@ semantic layer.** It designs an **equivalence** layer — *is this the same thin
 I mean* — and it took that slot because `docs/design-0.3.0.md` names "the first
 semantic layer" twice without ever defining it. The intended occupant was the
 **talks-about layer**: a concept map the human writes, blocks linked to the
-concepts they are about. That is `docs/roadmap.md`, "v0.3.0 — the talks-about
+concepts they are about. That is `docs/version-decisions.md`, "v0.3.0 — the talks-about
 layer", and it follows `semantic-connections.md` in the notes repository.
 
 Checked when the substitution was found: this document contains **zero**

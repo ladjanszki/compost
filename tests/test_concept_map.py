@@ -2,7 +2,7 @@
 """
 test_concept_map.py — the talks-about layer (v0.3.0), one case per guarantee.
 
-`docs/roadmap.md`, "v0.3.0 — the talks-about layer" names fourteen
+`docs/version-decisions.md`, "v0.3.0 — the talks-about layer" names fourteen
 guarantees; this file is their permanent home, the way `test_sabotage.py` is
 for the record format's own invariants. `tests/verify-0.3.0.sh` covered the
 same ground during the build and says so in its own header: it is deleted
@@ -562,7 +562,7 @@ def main():
                          (HERE.parent / "src" / "views.py").read_text(), re.M):
             problems.append("no render_collection() in views.py")
         return not problems, "; ".join(problems)
-    case("the decided constants and registrations match docs/roadmap.md",
+    case("the decided constants and registrations match docs/version-decisions.md",
          constants_match_the_spec)
 
     # -- v0.3.0 repairs: three defects found by measurement, 2026-09-17 ----
@@ -750,7 +750,8 @@ def main():
         prose-plus-code, so the sign flips with the material and no divisor
         fixes it. The regex pre-tokeniser is stable instead -- 3.5pp spread
         across held-out batches against 8.9pp -- which is what makes its one
-        scale factor transfer. TODO.md, "The cost estimate" has the tables."""
+        scale factor transfer. docs/decisions.md, "The token estimate counts
+        pre-tokens", has the tables."""
         for probe in ("word " * 400, "x=1;\n" * 200, "— ő ü ä " * 100):
             if LLM.estimate_tokens(probe) == max(1, round(len(probe) / 4)):
                 return False, ("estimate_tokens is still len/4, whose error "

@@ -6,7 +6,7 @@ test_aota.py — what v0.2.15 ("AoTA: an artifact that grows") promises.
 names an existing root for both append and (later) revision; an append mints
 only the tail and rewrites the root's fold rather than its content; and the
 alignment walk that makes any of this possible has to follow `delegates_to`
-or it silently measures half the graph (docs/roadmap.md, "AoTA").
+or it silently measures half the graph (docs/version-decisions.md, "AoTA").
 
 `tests/verify-0.2.15.sh` proved each of these once, by hand, while the
 feature was being built, and is deleted when the release ships. This file is
@@ -363,7 +363,7 @@ def main():
                 # reaches (`narrow == len(oo)`), which is exactly what makes
                 # it dangerous: it reads as a clean, complete prefix while
                 # its own *denominator* silently shrank. `len(oo)` well
-                # below `tot` is the real defect docs/roadmap.md names —
+                # below `tot` is the real defect docs/version-decisions.md names —
                 # "the prefix collapses ... which reads as 100% of half the
                 # graph".
                 #
@@ -402,7 +402,7 @@ def main():
                 # `params`/`content`/`record_hash` — except the root, whose
                 # `record_subtree_hash` legitimately moves (the fold refresh)
                 # while its `record_hash` (what it *claims*) does not. A ratio
-                # bound (docs/roadmap.md's own `n2 < n1*1.8`) is a proxy for
+                # bound (docs/version-decisions.md's own `n2 < n1*1.8`) is a proxy for
                 # this and does not hold on every real session — see the
                 # report.
                 old_by_guid = {r["guid"]: r for r in recs1

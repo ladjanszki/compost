@@ -246,9 +246,50 @@ uncited material is eligible for deletion.**
 
 `docs/roadmap.md` 4,080 → 2,876 lines; `docs/decisions.md` 1,324 → 1,479.
 
+**A cited section now has to exist, and that is where most of the value of a
+citation was.** The path check asked whether the *document* exists; it never
+asked about the **section**, so a citation could name anything. Asking found
+**nine stale ones** — four already stale before today, and **five broken
+within the hour** by draining v0.2.7 into `decisions.md` and repointing only
+the citations in `src/draw.py`. All nine are fixed: `"two facts"` had named no
+section since before v0.3.1 and its comment already stated the reason in full,
+so the citation is gone rather than redirected; two named `decisions.md`
+headings that had been renamed; one wrote `--` where the heading has `—`; one
+paraphrased a `CLAUDE.md` rule instead of quoting it.
+
+An **addressable unit is a heading or a bold lead-in**, because those are the
+two things this project's documents actually cite — `CLAUDE.md` states its
+rules as bold sentences and `DEVELOPMENT.md` its conventions as bold bullets,
+and requiring a heading would have failed five correct citations and taught
+everyone to stop writing them. Substring rather than equality, so `"v0.2.10"`
+may cite "v0.2.10 — the index page, and a name you chose", and markup is
+stripped from both sides. 134 citations resolve. Three sabotages: a cited
+heading renamed, a citation naming a section nobody wrote, and a bold lead-in
+four files cite being un-bolded.
+
+**`docs/roadmap.md` is `docs/version-decisions.md`.** The file held only the
+record of shipped versions, so the name promised a plan it had not contained
+for a long time — and a wrong name misleads every reader who opens it, which
+is worse than a wrong classification nobody reads. 132 references rewritten,
+mechanically; `CHANGELOG.md` and `tests/prompt-*.md` keep the old name, being
+records of what was true when written, and resolve through `docs/retired.md`.
+**The full drain was dropped on measurement**: 75% of those 3,934 lines are
+measurements and rejected alternatives, not build plan, so draining would have
+transcribed ~2,700 lines to buy one fewer file and would have moved 55
+doc-to-code ties rather than cutting any.
+
+**`scratch.md` moves to the notes repository**, and almost nothing else can.
+Of nineteen documents, **five are unpinned by code citations** and four of
+those are active design documents. The rest are held in place by 132+
+citations from `src/` and `tests/` — `TODO.md` alone by six, one of them
+inside a **runtime error message** that tells a user to go read it. So "move
+the planning material out" is nearly empty until those pins are cut, which is
+the finding rather than the failure.
+
 Board: 26 suites, `test_store` 12 → 15, `test_digest` 17 → 20, `test_aota`
-18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 10 — two overlapping
-checks became one, and the fence property is the tenth.
+18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 11 — two overlapping checks
+became one, and the fence and cited-section properties are the tenth and
+eleventh.
 
 ## v0.3.1 — 2026-12-10 — the cost estimate, and a lost handle
 

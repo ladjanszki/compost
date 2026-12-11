@@ -9,7 +9,7 @@ table pipes, pulling field names out of backticks. Rename that heading and the
 suite would not fail — it would find fewer types and quietly assert less.
 `TODO.md`, "The code review after v0.3.0" keeps that incident; this file is
 the fix, scheduled as
-v0.2.12 (`docs/roadmap.md`).
+v0.2.12 (`docs/version-decisions.md`).
 
 **The ground truth is now `tools/record-schema-1.json`**, read with
 `json.load` rather than scraped, plus `records.check()` for the ten

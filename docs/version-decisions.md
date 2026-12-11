@@ -1,13 +1,24 @@
-# Roadmap
+# Version decisions
 
-What is **scheduled**, and into which release. `TODO.md`'s *Known gaps* is the
-list of things found and named but deliberately unscheduled; an entry moves
-here when it has a version number and a design. Nothing here is a promise about
-dates — only about order, and about what each release has to prove before it is
-tagged.
+**The reasoning behind each shipped version, version by version.** Renamed
+from `roadmap.md` on 2026-12-11, because it had stopped being one: 80% of its
+4,226 lines were sections for v0.2.4 through v0.3.0, every one of them tagged
+and shipped. That mismatch explains why `src/` cites this file more than any
+other — code points at the version section where its rule was argued, which is
+the right thing to cite. Only the name was wrong.
 
-`CHANGELOG.md` still says what actually happened. If this file and the changelog
-disagree, the changelog is right and this file is stale.
+**What belongs here:** the measurements a shipped version was decided on, the
+alternatives it rejected, and the drafts it overturned. **What does not:** a
+plan. Forward-looking work is `TODO.md`; what happened and what it cost is
+`CHANGELOG.md`; decisions organised by topic rather than by version are
+`docs/decisions.md`. If this file and the changelog disagree, **the changelog
+is right and this file is stale.**
+
+**The "What has to be built" and "Guarantees" subsections are gone** — 19 of
+them, 957 lines, deleted 2026-12-11. They were briefs for an agent that has
+since done the work, so the code and the suites are the answer now. v0.2.7 was
+drained entirely into `docs/decisions.md`, "`compost draw` defaults to
+`twopi`", which is the worked example of what draining a version looks like.
 
 | release | what it is |
 |---|---|
@@ -566,7 +577,7 @@ Steps:
    will tell you. Consistent with everything else here: the tool does not hold
    your hand.
 3. `compost check`. This is the gate for a generated graph file, and it is not
-   optional — see `docs/decisions.md`, "Hand-written graph files are allowed".
+   optional — see `docs/decisions.md`, "Anything may write records".
 4. `compost layer citation --by kg-8hex`.
 5. Commit the dictionary's output; the script is already in `tools/`.
 
@@ -829,7 +840,7 @@ through a different door — and cheaper to close than to explain.
 | `CLAUDE.md:64` | `graph/**/*.jsonl` → `graph/*.jsonl` |
 | `docs/record-grammar.md:83` | same |
 | `docs/decisions.md` | same |
-| `docs/roadmap.md` | same, including the line below |
+| `docs/version-decisions.md` | same, including the line below |
 
 `src/store.py:137` is the **storage** write and is not affected; leave it.
 
@@ -1261,7 +1272,7 @@ currently prints an identifier you cannot paste back into the tool. Print the
 whole guids.
 
 This is a one-line change and it closes the same loop as the docstring
-correction that opened this release: `docs/roadmap.md` already flags it above
+correction that opened this release: `docs/version-decisions.md` already flags it above
 (*"the loop needs the whole thing"*) as a problem for the conversation-loop
 wrapper, which gets it for free.
 
@@ -1522,7 +1533,7 @@ there and they are four different kinds of thing:
 | what is true now | `decisions.md`, `record-format.md`, `record-grammar.md`, `man-compost.md`, `queries.md` |
 | superseded drafts, kept for intent | `spec.md`, `design-answers.md`, `spec-review.md` |
 | describes material not in this repo | `migration.md` |
-| live working design | `roadmap.md`, `design-0.3.0.md` |
+| live working design | `version-decisions.md`, `design-0.3.0.md` |
 
 One rule covering four categories describes none of them, and a reader who takes
 the table literally believes `spec.md` is current.
@@ -1550,7 +1561,7 @@ it. Not twelve peers with ad-hoc names.
 
 **The invariants, counted and named.** This is the thing most asked for and it
 does not exist anywhere. Rules are quoted at each other across `CLAUDE.md`,
-`decisions.md` and `roadmap.md`, and **nobody can say how many there are.**
+`decisions.md` and `version-decisions.md`, and **nobody can say how many there are.**
 Three questions asked directly and still unanswered: *how many are there, where
 do I consult them, and is "invariant" even the right word?*
 
@@ -1609,7 +1620,7 @@ nothing — this was asked for explicitly. Where it moves, it moves whole.
 
 ### Decided, 2026-09-03
 
-**`roadmap.md` and `design-*.md` stay in `docs/`.** They are documents and their
+**`version-decisions.md` and `design-*.md` stay in `docs/`.** They are documents and their
 names say what they are; a second directory would be ceremony. `docs/` holds
 *what is true now* plus *what is being decided now*, and nothing that is merely
 old.
@@ -2008,7 +2019,7 @@ to *"the root's assertions are untouched; its fold is refreshed."*
 *Rejected: moving the fold to a rebuildable layer.* Architecturally cleaner and
 it preserves immutability strictly, but it makes the only content-verifying
 assertion conditional — *"if the layer is present, it recomputes"* — and inherits
-`docs/roadmap.md`'s standing hazard that nothing tells you a layer is stale.
+`docs/version-decisions.md`'s standing hazard that nothing tells you a layer is stale.
 
 ### Storage does not change in this release
 

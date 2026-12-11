@@ -77,6 +77,11 @@ def synopsis_names(man):
             if line.startswith("compost ")]
 
 
+def _norm(s: str) -> str:
+    """One citation or heading, with markup and wrapping removed."""
+    return re.sub(r"[`*]", "", re.sub(r"\s+", " ", s)).strip()
+
+
 def _abstract(text: str) -> str:
     """The whitepaper's abstract: everything between the heading and the note."""
     return text.split("## Abstract\n", 1)[1].split("\n>", 1)[0].strip()
@@ -249,6 +254,76 @@ def main():
           ", ".join(unbalanced) if unbalanced
           else f"{sum(1 for r in tracked if r.endswith('.md'))} files, "
                f"all balanced")
+
+    # 2026-12-11. The path check above asks whether the *document* exists.
+    # It never asked whether the **section** does — so a citation could name
+    # anything and still pass, which is most of the value of a citation
+    # gone. Found by asking: four were already stale before today, and five
+    # more were broken within the hour by draining v0.2.7 into
+    # `decisions.md` and repointing only the citations in `src/draw.py`.
+    #
+    # **An "addressable unit" is a heading or a bold lead-in**, because those
+    # are the two things this project's documents actually cite. `CLAUDE.md`
+    # states its rules as bold sentences and `DEVELOPMENT.md` states its
+    # conventions as bold bullets; requiring a heading would have failed five
+    # correct citations and taught everyone to stop writing them.
+    #
+    # Substring, not equality: `"v0.2.10"` legitimately cites the section
+    # "v0.2.10 — the index page, and a name you chose". Backticks and
+    # emphasis are stripped from both sides, so a citation need not reproduce
+    # the markup of the heading it names.
+    def _units(rel: str):
+        p = root / rel
+        if not p.exists():
+            return None
+        out, inf = [], False
+        for ln in p.read_text(encoding="utf-8").splitlines():
+            if ln.lstrip().startswith("```"):
+                inf = not inf
+                continue
+            if inf:
+                continue
+            if re.match(r"#{1,6} ", ln):
+                out.append(ln.split(" ", 1)[1])
+            m = re.match(r"\s*(?:[-*]\s+)?\*\*(.+?)\*\*", ln)
+            if m:
+                out.append(m.group(1))
+        return [_norm(u) for u in out]
+
+    CITED_DOC = (r"(docs/[A-Za-z0-9_.-]+\.md|TODO\.md|CLAUDE\.md"
+                 r"|DEVELOPMENT\.md)")
+    # The quoted name may wrap onto the next line of a comment, so one
+    # optional newline plus a comment marker is allowed inside the pattern.
+    # It must open with a word character or a backtick: without that, the
+    # regex happily matched `").read_text(encoding="` out of this file.
+    CITE = re.compile(CITED_DOC + r"`?\s*,?\s*(?:\(|—|-)?\s*"
+                      r"(?:\n\s*(?:#|\*|//)?\s*)?"
+                      r"[\"“]([A-Za-z0-9`$§][^\"”\n]{2,80})[\"”]")
+    stale = []
+    for rel in tracked:
+        if (not rel.endswith((".md", ".py", ".sh"))
+                or rel.startswith("tests/prompt-")
+                # Both are records of what was true when written: the
+                # changelog of each release, the prompts of what an agent was
+                # actually told. A stale citation in either is a fact.
+                or rel in ("CHANGELOG.md", "docs/retired.md")):
+            continue
+        try:
+            text = (root / rel).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for m in CITE.finditer(text):
+            units = _units(m.group(1))
+            if units is None:
+                continue
+            want = _norm(m.group(2))
+            if not any(want in u for u in units):
+                stale.append(f'{rel} -> {m.group(1)} "{want[:44]}"')
+    check("every cited section names an addressable unit — a heading or a "
+          "bold lead-in — in the document it names",
+          not stale,
+          "; ".join(stale[:4]) if stale
+          else f"{len(tracked)} files scanned, every citation resolves")
 
     # The other direction: a forwarding table is only useful if every row is a
     # document that really left. A row naming a file still present sends a

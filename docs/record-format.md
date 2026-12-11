@@ -261,7 +261,7 @@ functions over raw pandoc block lists, called once each at the top of
 `ast_to_records` and the bottom of `records_to_ast`. Neither is the identity
 on a sectioned tree — the guarantee is that the *pair* composes to it,
 `unhoist(hoist(ast)) == ast`, tested as a property over every fixture rather
-than trusted (`docs/roadmap.md`, "TA").
+than trusted (`docs/version-decisions.md`, "TA").
 
 **`make_sections` moves the heading's own identifier onto the `Div`**, so
 both attrs have to survive the hoist or `unhoist` stops being an inverse:
@@ -621,7 +621,7 @@ record".
 
 ### A root can carry more than one `derived_from` — v0.2.15
 
-An append-only root (`docs/roadmap.md`, "AoTA") keeps **one root, forever**: a
+An append-only root (`docs/version-decisions.md`, "AoTA") keeps **one root, forever**: a
 later, longer re-ingest of the same file adds `contains`/`next` edges to the
 existing root rather than minting a second one, and mints nodes only for the
 tail. Storage does not deduplicate — the whole grown file is stored again, as
@@ -642,7 +642,7 @@ as a function rather than a fact anyone re-derives by hand" — is the same walk
 an append's delta-ingest runs before writing anything: `(old_root, new_root) →
 (prefix, total)`, comparing `record_hash` pairwise in document order. The old
 tree must be a genuine, unmodified prefix of the new one or nothing is
-written; `docs/decisions.md` and `docs/roadmap.md` ("AoTA") have the rest.
+written; `docs/decisions.md` and `docs/version-decisions.md` ("AoTA") have the rest.
 
 **`blob` and `file` are not the same node and are deliberately not merged.**
 A `file` is a *path a session touched* — it may not exist, and no bytes are
@@ -670,7 +670,7 @@ for.
 ## Defining `record_hash` and `record_subtree_hash`
 
 **This section is about the node form**, and was rewritten in v0.2.13
-(`docs/roadmap.md`, "v0.2.13 — the fold"; the reasoning is in
+(`docs/version-decisions.md`, "v0.2.13 — the fold"; the reasoning is in
 `design-total-mapping.md`). An edge also carries a `record_hash`, renamed
 alongside this one in v0.2.13 — the same concept, but computed by a
 *different* function over a different input, so the two are not comparable.

@@ -16,7 +16,7 @@ own — a response's `result`, a transcript turn's prose — in, `(records, root
 out, same shape `ast_to_records` returns for a file. The caller decides what,
 if anything, `params["source"]` on the root should say; this module never
 sets one, because a fragment delegated out of a transcript has no filename at
-all (docs/roadmap.md, "the recursion made explicit").
+all (docs/version-decisions.md, "the recursion made explicit").
 """
 import json
 import subprocess
@@ -36,7 +36,7 @@ READER = "commonmark_x-smart-attributes-fancy_lists"
 
 # The sectioning filter, v0.2.16: `make_sections` wraps every heading in a
 # Div, and it does so through pandoc's own code rather than a rule compost
-# authors and defends (docs/roadmap.md, "TA: revisions, and structure that
+# authors and defends (docs/version-decisions.md, "TA: revisions, and structure that
 # means something"; `TODO-section-container.md`, retired to the notes repository). Applied by both functions
 # below, so a markdown-reading path can never sectionless one document and
 # section another — see `ast_of_file`, the file-reading seam this release

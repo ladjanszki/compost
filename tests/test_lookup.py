@@ -13,7 +13,7 @@ the node, including a citer that only reached a placeholder minted before the
 target existed. It does not rebuild the citation layer itself: on a base
 where `compost layer citation` has not been run since the last citing
 document arrived, this under-reports rather than lies. That risk is accepted
-and recorded in `docs/roadmap.md`.
+and recorded in `docs/version-decisions.md`.
 """
 import contextlib
 import io

@@ -27,7 +27,7 @@ own base: of 32 cited blocks, **13 (41%) share a `record_hash` with another node
 fold is the record hash and adds nothing. Duplicates in the base make content
 matching ambiguous. Document order does not have that problem: walking two
 digests of the same source in `contains`/`next` order matched **8,848 of 8,848
-nodes, 100.0000%** (`docs/roadmap.md`, v0.2.13 guarantee 5). So each citation is
+nodes, 100.0000%** (`docs/version-decisions.md`, v0.2.13 guarantee 5). So each citation is
 exported with `(source, index)` — the root's source name and the block's
 position in a pre-order walk — and hashes are recorded only as corroboration.
 

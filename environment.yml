@@ -29,7 +29,7 @@ dependencies:
   - pip
 
   # `compost draw`'s layout engine. Pinned exactly, not floored like pandoc:
-  # `docs/roadmap.md` ("v0.2.7 — a graph view") measures engine choice and
+  # `docs/version-decisions.md` ("v0.2.7 — a graph view") measures engine choice and
   # SVG size against 14.1.2 specifically, and a second tool whose version
   # silently changes its output is a trap this project already knows from
   # pandoc. Optional at the command level — `draw` always writes the DOT and
@@ -37,7 +37,7 @@ dependencies:
   # so the env that builds a release actually has it.
   - graphviz=14.1.2
 
-  # The query layer (docs/roadmap.md, "v0.2.8 — a query layer"): a read-only
+  # The query layer (docs/version-decisions.md, "v0.2.8 — a query layer"): a read-only
   # SQL view over graph/*.jsonl, nothing materialised. Pinned to the version
   # every measurement in that section was taken against — same reasoning as
   # graphviz above, and this project already knows what an unpinned second
@@ -47,7 +47,7 @@ dependencies:
   - duckdb=1.5.5
 
   # Validates every record against tools/record-schema-1.json
-  # (docs/roadmap.md, "v0.2.12 — the grammar, untangled"). Required, not
+  # (docs/version-decisions.md, "v0.2.12 — the grammar, untangled"). Required, not
   # optional like graphviz and duckdb: the schema replaces a markdown-scraping
   # test that quietly asserted less every time the prose it scraped was
   # renamed (TODO-code-review.md), and a validator that might not be there

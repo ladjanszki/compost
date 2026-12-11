@@ -152,7 +152,7 @@ def main():
                 recs, _ = st.load()
                 # v0.2.14: a delegated fragment's `original_name` is null —
                 # it has no filename of its own to keep an extension from
-                # (`docs/roadmap.md`, "the recursion made explicit") — so
+                # (`docs/version-decisions.md`, "the recursion made explicit") — so
                 # this guarantee is only about blobs that had one.
                 blobs = [r for r in recs if r["record"] == "node"
                          and r["type"] == "blob"

@@ -14,7 +14,7 @@ asserts and `tests/test_manpage.py` enforces. Exposed through
     compost-name <root-guid | storage-name> "The display name"
 
 A display name is a **record**, not a field on the root — records are
-immutable and the root is not ours to edit (docs/roadmap.md, v0.2.10). It is
+immutable and the root is not ours to edit (docs/version-decisions.md, v0.2.10). It is
 its own node,
 
     {"type": "display_name", "params": {"value": "..."}}

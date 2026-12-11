@@ -1,12 +1,12 @@
 # Design — change, text artifacts, and the ledger (towards v0.3.0)
 
-**Status: working document, jointly edited.** This is not `docs/roadmap.md` and
+**Status: working document, jointly edited.** This is not `docs/version-decisions.md` and
 not `docs/decisions.md`. The roadmap holds work that has a version number and a
 settled design; `decisions.md` holds what was decided and why. **This file holds
 the argument while it is still an argument.**
 
 The rule for using it: a section is either **SETTLED** — with the reason
-attached, ready to be lifted into `roadmap.md` as a version — or **OPEN**, with
+attached, ready to be lifted into `version-decisions.md` as a version — or **OPEN**, with
 the options named and what each one blocks. Nothing sits here unmarked. When a
 thing settles, it moves, and this file shrinks.
 
@@ -106,7 +106,7 @@ hash is a statement about a value, not a name for a thing.**
 number attached: content-addressed naming would merge 633 empty cells into one
 node, and would merge every identical `Yes.` paragraph across every document in
 the base. A citation names *this block in this document*, and content-addressing
-destroys exactly that. `docs/roadmap.md` rejected UUIDv5 for derived records on
+destroys exactly that. `docs/version-decisions.md` rejected UUIDv5 for derived records on
 the same grounds in v0.2.4; the rejection still holds, and now has a measurement.
 
 **The model is git's.** Content-addressed values, path-addressed identity. Two
@@ -374,7 +374,7 @@ would include, hand-written and kept in the grammar. v0.2.13 shipped without
 one: `design-total-mapping.md` replaces the whole question with a
 mechanical rule — the mapping is the whitelist, so there is nothing left to
 write down and keep in sync with the code. Deleted rather than amended,
-per `docs/roadmap.md`, "v0.2.13 — the fold", build step 7 — the reasoning this
+per `docs/version-decisions.md`, "v0.2.13 — the fold", build step 7 — the reasoning this
 section held now lives there instead, and this is a pointer rather than a
 summary so it cannot drift from it.
 

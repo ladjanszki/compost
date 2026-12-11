@@ -49,7 +49,7 @@ def _corpus_md_files() -> list[str]:
         capture_output=True, text=True)
     return sorted(l for l in out.stdout.splitlines() if l.strip())
 
-# The corpus predicts these exactly (docs/roadmap.md, "the number that
+# The corpus predicts these exactly (docs/version-decisions.md, "the number that
 # differs from v0.2.16"): 138 list items whose leading Plain/Para is followed
 # by nothing but lists, and exactly one that looks eligible but is not —
 # a `['Plain', 'CodeBlock']` item the conservative rule leaves alone.

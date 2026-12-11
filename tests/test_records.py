@@ -82,7 +82,7 @@ def invariants(recs, root):
             break
 
     # record_hash and record_subtree_hash present on every node, and both
-    # recompute — the fold, docs/roadmap.md "v0.2.13 — the fold".
+    # recompute — the fold, docs/version-decisions.md "v0.2.13 — the fold".
     for r in recs:
         if r["record"] != "node":
             continue

@@ -1,7 +1,7 @@
 # Querying a base with SQL
 
 `compost` has no `query` subcommand and this document is not asking for one —
-see `docs/roadmap.md`, "v0.2.8 — a query layer", for why that decision waits.
+see `docs/version-decisions.md`, "v0.2.8 — a query layer", for why that decision waits.
 What exists instead is a **read-only SQL view** over a base's records, built
 on [duckdb](https://duckdb.org)'s `read_json`, and a small set of queries
 that answer the questions this project has actually had.

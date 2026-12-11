@@ -38,7 +38,7 @@ from . import markdown as MD
 # own subprocess call) into that one seam, so a file-based read and a
 # text-based read can never quietly drift onto different dialects or apply
 # `make_sections` to one and not the other (`TODO-section-container.md`, retired to the notes repository's
-# "worst available outcome"; docs/roadmap.md, "TA", guarantee 6).
+# "worst available outcome"; docs/version-decisions.md, "TA", guarantee 6).
 
 
 # -- the routes -------------------------------------------------------------
@@ -88,7 +88,7 @@ CONVERSATION_LAYER = "conversation"
 def _response(path: Path, mint, route: str):
     """
     A `claude --print --output-format json` envelope, answering an earlier
-    document — docs/roadmap.md, "the conversation loop".
+    document — docs/version-decisions.md, "the conversation loop".
 
     The file is not the bare envelope but a one-key wrapper the loop writes,
     because the wrapper already knows the note's root guid at the moment it
@@ -139,7 +139,7 @@ def _response(path: Path, mint, route: str):
             or "responds_to" not in wrapper:
         raise RuntimeError(
             'not a response wrapper: need "responds_to" and "envelope" '
-            'keys. See docs/roadmap.md, "the conversation loop".')
+            'keys. See docs/version-decisions.md, "the conversation loop".')
     envelope = wrapper["envelope"]
     if not isinstance(envelope, dict):
         raise RuntimeError(
@@ -172,7 +172,7 @@ def _response(path: Path, mint, route: str):
     # looks like a bug and is not one: renaming it on the way in would stop
     # this route being a faithful, verbatim copy of what claude printed, and
     # leaving it alone means whoever reads params["uuid"] later has to know
-    # which of the two they are asking for. Decided in docs/roadmap.md,
+    # which of the two they are asking for. Decided in docs/version-decisions.md,
     # "the conversation loop" — recorded here because the record itself gives
     # no other sign that this was deliberate.
     #
@@ -259,7 +259,7 @@ def _transcript_referrals(path: Path) -> list[Path]:
 # -- the transcript default: what a filename alone says about identity ------
 #
 # `--updates=guid` names the root explicitly because "which of fifty
-# README.md files" has no safe automatic answer (docs/roadmap.md, "AoTA") —
+# README.md files" has no safe automatic answer (docs/version-decisions.md, "AoTA") —
 # but a Claude Code transcript is not an arbitrary file. Archived transcripts
 # come in exactly two shapes, and both name their own identity: a root
 # session is written to `<sessionId>.jsonl`, and the session root already
@@ -271,7 +271,7 @@ def _transcript_referrals(path: Path) -> list[Path]:
 #
 # This is a *filename* fact, deliberately not wired to change what `digest`
 # does: omitting `--updates` still mints a second root, silently — that stays
-# principle 10's answer this release (docs/roadmap.md). What this buys is
+# principle 10's answer this release (docs/version-decisions.md). What this buys is
 # something to print, not something to act on: `store.py` uses it to name a
 # candidate `--updates` value when one exists, so the default is at least
 # visible rather than found by accident later.

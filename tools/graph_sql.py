@@ -5,7 +5,7 @@ graph_sql.py — the read-only SQL view over a base's graph/, via duckdb.
 Nothing here materialises anything: `connect()` opens an in-memory duckdb
 connection and points a view at `graph/*.jsonl` directly. Closing the
 connection, or letting it fall out of scope, leaves no file behind — there is
-no duckdb database file, ever (docs/roadmap.md, "v0.2.8 — a query layer",
+no duckdb database file, ever (docs/version-decisions.md, "v0.2.8 — a query layer",
 "DuckDB, reading .compost/graph/*.jsonl in place"). `layer` writes derived
 *records* into the graph; this writes nothing at all, and nobody should later
 "improve" it into a materialised store.

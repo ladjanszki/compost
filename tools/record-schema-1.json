@@ -497,7 +497,7 @@
               "description": "v0.2.14: present on a delegated fragment only. Names the selector convention `selector_value` is written in — always `RFC 6901` (JSON Pointer) as of this release. Absent, along with `selector_value`, on an ordinary file blob, which is addressed by its whole `stored_as` name instead."
             },
             "selector_value": {
-              "description": "v0.2.14: a JSON Pointer into the parent blob's lines, read as a JSON array — `/3/message/content/2` means line 3 (0-indexed) of a `.jsonl` blob. Ours, not RFC 6901's own convention; see docs/roadmap.md, \"the recursion made explicit\"."
+              "description": "v0.2.14: a JSON Pointer into the parent blob's lines, read as a JSON array — `/3/message/content/2` means line 3 (0-indexed) of a `.jsonl` blob. Ours, not RFC 6901's own convention; see docs/version-decisions.md, \"the recursion made explicit\"."
             }
           },
           "required": [

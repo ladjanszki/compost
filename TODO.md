@@ -245,7 +245,7 @@ Measured rather than estimated:
 |---|---|---|
 | `TODO-*.md` at the repository root | 11 | 1,556 |
 | `TODO.md` (this file) | 1 | 1,076 |
-| `docs/roadmap.md` | 1 | 4,226 |
+| `docs/version-decisions.md` | 1 | 4,226 |
 | | **13** | **6,900** |
 
 **The target shape is the human's own, stated on 2026-12-11:** one roadmap of
@@ -302,7 +302,7 @@ here rather than quietly dropped.**
   paragraph says "SUPERSEDED IN ITS CONCLUSION" — and it is retired as of
   2026-12-11, with its durable lesson carried into `DEVELOPMENT.md`
   ("Assess the question before the answer") and its measurement warning
-  already in `docs/roadmap.md`.
+  already in `docs/version-decisions.md`.
 
 | step | what | depends on |
 |---|---|---|
@@ -324,7 +324,7 @@ first piece of it.
 
 The one thing that makes v0.2 replace v0.1 rather than sit beside it.
 
-**Superseded — see `docs/roadmap.md`, v0.2.4–v0.2.6.** The plan below rewrites
+**Superseded — see `docs/version-decisions.md`, v0.2.4–v0.2.6.** The plan below rewrites
 the old `.dj` files, and that was rejected on two grounds: it deletes the only
 record that the old handles ever existed, and step 3 is a *textual* pass
 deciding which `{#x}` occurrences are citations, which is the operation
@@ -398,7 +398,7 @@ neither needs the query layer. Wanted soon.
 
 ### Full-text search across documents
 
-Cut from v0.2.10's index page (`docs/roadmap.md`): a filter box over the
+Cut from v0.2.10's index page (`docs/version-decisions.md`): a filter box over the
 index's rows was proposed and rejected, because the thing actually wanted —
 type words, the note surfaces — is a different feature that building the
 small one would not have led to. 29 rows do not need filtering; not being
@@ -791,7 +791,7 @@ writing in passing.
 ### Provenance is on every edge and on only two node types
 
 **Deferred until the planned work through v0.2.8 is finished**, then decided
-deliberately rather than by omission. See `docs/roadmap.md`.
+deliberately rather than by omission. See `docs/version-decisions.md`.
 
 As of v0.2.4, `created_at` and `tool_version` are top-level on **every edge**,
 ingest-time and built alike, and on exactly **two node types** — `alias` and
@@ -810,7 +810,7 @@ cleanly.**
   `compost layer` have no other trace of when they were made; ingested nodes
   are reachable from a `blob` carrying `imported_at` and `route`. Under this
   rule the two node types are right and **ingest-time edges should not have it
-  either** — and `docs/roadmap.md` says those are kept "for uniformity", which
+  either** — and `docs/version-decisions.md` says those are kept "for uniformity", which
   is the other rule wearing this one's clothes.
 - *Uniformity: every record says when and by what it was written.* Simple to
   state, simple to query, nothing to remember. Under this rule **every node
@@ -1165,7 +1165,7 @@ build now is what tells us whether generation should work the way we assumed.
 
 ## Carried in from the roadmap
 
-**Moved here on 2026-12-11, unedited.** `docs/roadmap.md` was 4,226
+**Moved here on 2026-12-11, unedited.** `docs/version-decisions.md` was 4,226
 lines of which 80% was the record of shipped versions, so these two
 forward-looking sections were buried in a file that reads as history.
 They are plans, and this is where plans live. Each keeps its original
@@ -1479,7 +1479,7 @@ which parts?** Candidates, narrowest first:
 ### The alternative that removes the question
 
 **Build the turn-piping helper.** If the human's reply reaches the conversation
-as a real turn — the thing `docs/roadmap.md`'s conversation loop already
+as a real turn — the thing `docs/version-decisions.md`'s conversation loop already
 describes — the citation is parsed as prose, becomes a `Link`, and every rule
 stays as it is. That is the *cause*; parsing tool output is treating the
 symptom.
@@ -1645,7 +1645,7 @@ Each of these is generalised from the incident above.
    matched nothing.
 
 7. **Which numbers in documentation were measured, and when?** This project
-   labels measurements. Re-run them. The `roadmap.md` note that three claims
+   labels measurements. Re-run them. The `version-decisions.md` note that three claims
    *"had already been wrong because they were argued from constructed samples"*
    is the standing warning.
 

@@ -132,7 +132,7 @@ merely old.
 | `docs/record-grammar.md`, `docs/record-format.md`, `docs/queries.md`, `docs/decisions.md` | **what is true now.** Rewritten as understanding improves. Prose and reasons — as of v0.2.12 `record-grammar.md` is **no longer the machine-read source**; that is the schema below. |
 | `tools/record-schema-1.json` | **the record grammar, machine-read.** What a record may be. `tests/test_grammar.py` holds it against a real digest in both directions and validates every record with it. Graph-level invariants are not here — they are `check()`'s fifteen. |
 | `docs/man-compost.md` | **what is true now**, and held against the program by `tests/test_manpage.py`. |
-| `docs/roadmap.md` | **the record of versions as they were planned and shipped.** Reclassified on 2026-12-11: it said "being decided now" while 80% of its 4,226 lines were sections for v0.2.4 through v0.3.0, every one of them tagged. That is why `src/` cites it 61 times — code points at the version section where its rule was argued, which is the right thing to cite. Its four forward-looking sections moved out to `TODO.md` and `docs/decisions.md`. **Nothing new goes here that is not a shipped version.** |
+| `docs/version-decisions.md` | **the reasoning behind each shipped version.** Was `roadmap.md` until 2026-12-11, which is what it had stopped being: 80% of it was sections for v0.2.4 through v0.3.0, every one tagged. That is why `src/` cites it more than any other document — code points at the version section where its rule was argued. **Nothing new goes here that is not a shipped version**; plans are `TODO.md`. |
 | `docs/design-*.md` | **what is being decided now.** A design document that has served its purpose moves to the notes repository rather than being deleted — it is a revision of something, and once TA ships it becomes a document in the base like any other. **"Its version shipped" is not the test; "nothing live depends on it" is** — `docs/design-0.3.0.md` was nearly retired on that first reading and is cited 44 times, twelve of them from `src/`, with two sections still PARKED. Record any move in `docs/retired.md` or the board fails. |
 | `docs/retired.md` | **the forwarding table.** Every document that has left the repository, and where it went. Machine-read: `tests/test_manpage.py` requires every path-qualified reference to a `docs/*.md` or root `TODO*.md` to either exist or be listed here, and requires every row here to name something that really is gone. A reference to a retired document is fine; one resolving to nothing is not. |
 | `docs/migration.md` | the v0.1 corpus migration. **Part shipped, part never built** — the handle dictionary and `kg-8hex` exist; the routes are still a proposal. Describes files not on this disk. |
@@ -190,7 +190,7 @@ shaped the way it is, never as a description of the current tool.
   content it does not own (a transcript turn's markdown prose) delegates to
   the digestor that does, and the delegated input is stored the same way,
   under `GUID.json` — no filename of its own, addressed instead by a JSON
-  Pointer into the parent it came from. See `docs/roadmap.md`, "the
+  Pointer into the parent it came from. See `docs/version-decisions.md`, "the
   recursion made explicit".
 - **Nothing about ingestion is inferred from a file extension.** The route is
   named with `--as` or the command refuses. This was dispatch on the suffix

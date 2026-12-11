@@ -2,14 +2,14 @@
 """
 test_response.py — what `compost digest --as=claude-code-response` promises.
 
-`docs/roadmap.md`, v0.2.6, "the conversation loop": a `claude --print
+`docs/version-decisions.md`, v0.2.6, "the conversation loop": a `claude --print
 --output-format json` envelope, wrapped with the guid of the note it answers,
 becomes a `document` root like any other — every envelope key kept verbatim in
 `params`, `result` additionally parsed so its paragraphs are citable, and two
 new edges (`responds_to`, `next`) joining it to the note's root without either
 root containing the other.
 
-`ENVELOPE` is transcribed from a real captured example (`docs/roadmap.md`,
+`ENVELOPE` is transcribed from a real captured example (`docs/version-decisions.md`,
 "The envelope, measured") — 21 top-level keys, a nested dict (`usage`), and a
 JSON `null` (`api_error_status`) — so property 1 is checked against the actual
 shape rather than a guess at it.
@@ -298,7 +298,7 @@ def main():
             # was preventing: the same bad file now digests "successfully"
             # and leaves a dangling edge that fails `check` for the whole
             # base — the exact failure the guard exists to stop before it
-            # is ever written (docs/roadmap.md, "the conversation loop").
+            # is ever written (docs/version-decisions.md, "the conversation loop").
             real = S._structural_gaps
             S._structural_gaps = lambda plans, known: []
             try:

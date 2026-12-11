@@ -68,7 +68,7 @@ def main():
                 kids.setdefault(r["source"], []).append(r["destination"])
         # v0.2.14: a turn's prose sits under a delegated `document` reached by
         # `delegates_to`, not directly among the turn's own `contains`
-        # children — see `docs/roadmap.md`, "the recursion made explicit".
+        # children — see `docs/version-decisions.md`, "the recursion made explicit".
         # `delegates` is turn guid -> the document(s) it delegated to, so
         # `shown()` below can still answer "does this turn have anything to
         # show" without missing the case where prose is all it has.
@@ -286,7 +286,7 @@ def main():
 
     # -- v0.2.9: slash commands, recognised structurally --------------------
     # tests/fixtures/sessions/session-slash.jsonl carries the three measured
-    # originals verbatim (docs/roadmap.md, v0.2.9) plus an ANSI-bearing one,
+    # originals verbatim (docs/version-decisions.md, v0.2.9) plus an ANSI-bearing one,
     # each its own turn, alongside two ordinary human/assistant turns so the
     # suppression is shown against real content rather than an all-slash file.
     with tempfile.TemporaryDirectory() as d2:
@@ -324,7 +324,7 @@ def main():
 
             v0.2.14: a `Para`'s `contains` parent is now a delegated
             `document`, not the turn itself — that document has no `contains`
-            parent of its own (`docs/roadmap.md`, "the recursion made
+            parent of its own (`docs/version-decisions.md`, "the recursion made
             explicit"), so one more step back, through the `delegates_to`
             edge that reached it, is needed to land on the turn.
             """

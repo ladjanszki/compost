@@ -28,7 +28,7 @@ had been false since the guid became the handle, and the CSS carried the
 damage until v0.2.9: the `.block::before` gutter was sized `left: -5.6rem`
 and printed `attr(id)`, which fit an 8-character handle and spilled a
 36-character one across the text it was meant to annotate. It now shows a
-fixed hint instead of the id — see `docs/roadmap.md`, v0.2.9.
+fixed hint instead of the id — see `docs/version-decisions.md`, v0.2.9.
 """
 import html as _html
 import json
@@ -68,7 +68,7 @@ SELF_LABELLING = {"turn", "toolcall", "tooloutput", "session", "thinking"}
 # the node's first inline is a RawInline of format html whose text is exactly
 # one of these — never by matching prose. That is the same standing as
 # "never scan raw file text for citations": a paragraph that merely *mentions*
-# one of these mid-sentence does not match. docs/roadmap.md, v0.2.9.
+# one of these mid-sentence does not match. docs/version-decisions.md, v0.2.9.
 SLASH_CAVEAT = "<local-command-caveat>"
 SLASH_COMMAND = "<command-name>"
 SLASH_STDOUT = "<local-command-stdout>"
@@ -91,7 +91,7 @@ HANDLE_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])?\s*\{#%s\}$" % R.HANDLE_RE)
 # not a reuse of `alias`. An alias answers "what does this string resolve
 # to" (input to node); a display name answers "what should be shown for
 # this node" (node to string) — opposite directions, and overloading them
-# would put display names in `lookup`'s resolver. docs/roadmap.md, v0.2.10.
+# would put display names in `lookup`'s resolver. docs/version-decisions.md, v0.2.10.
 DISPLAY_LAYER = "display"
 DISPLAY_NAME_TYPE = "display_name"
 
@@ -282,7 +282,7 @@ def _render_session(g, n, mode):
         kids = _session_children(g, guid, mode)
         # v0.2.14: a turn's prose is no longer among its `contains` children
         # — it is a `delegates_to` hop away, at a `document` root of its own
-        # (`docs/roadmap.md`, "the recursion made explicit"). Rendered here,
+        # (`docs/version-decisions.md`, "the recursion made explicit"). Rendered here,
         # in place, through the same `_session_children` dispatch a turn's
         # other children already go through — the delegated document's
         # children are ordinary pandoc blocks (`Para`, `CodeBlock`, ...),
@@ -444,7 +444,7 @@ CSS = """
 :root {
   --bg:#fff; --fg:#1a1a1a; --dim:#6a6a6a; --line:#e3e3e3;
   /* v0.1's single accent, verbatim — its links and its human-turn border
-     were the same blue. docs/roadmap.md, v0.2.9, "the whole guid is printed". */
+     were the same blue. docs/version-decisions.md, v0.2.9, "the whole guid is printed". */
   --mark:#2b5fd9;
   --hl:#f2f6ff;          /* the one highlight colour: .hl and .hl-sub share it */
   --author:#9aa7bb;      /* v0.1's turn-label grey, verbatim */
@@ -454,7 +454,7 @@ CSS = """
    above was restored for, and a dark-mode media query here undid exactly
    that on a machine set to dark. Every token above stays, so flexible
    theming later is a change of values rather than a rewrite.
-   docs/roadmap.md, v0.2.10. */
+   docs/version-decisions.md, v0.2.10. */
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); margin: 0;
        font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -677,7 +677,7 @@ def render_html(records, root, title: str) -> str:
 #
 # The second of the release's two stages, and the only one this version
 # ships: "the classification is a layer, the collection page is a view"
-# (docs/roadmap.md). Deterministic given the `talks_about` edges a
+# (docs/version-decisions.md). Deterministic given the `talks_about` edges a
 # `concept-map` run mints — no model call here, generated from records and
 # nothing else, so a collection page cannot drift from the classification
 # (guarantee 12) and disappears at the next `render` the moment its edges do
@@ -692,7 +692,7 @@ def _collection_slug(label_path: str) -> str:
 def render_collection(records: list) -> dict:
     """label-path slug -> one collection page's HTML.
 
-    "The map is the source of truth for what exists" (docs/roadmap.md): a
+    "The map is the source of truth for what exists" (docs/version-decisions.md): a
     label's page exists only for a concept map that is *current* — a
     `document` root with `params.meta.concept_map` typed `true` and no
     `revision_of` edge superseding it. A `--mutability=mutable` re-ingest
@@ -859,7 +859,7 @@ def _row_facts(g: R.Graph, recs: list, root: str) -> dict:
 
 def render_index(g: R.Graph, recs: list, docs: list, names: dict) -> str:
     """The `default-html/index.html` page: one section per member of
-    `records.ROOT_TYPES`, generated rather than hardcoded (docs/roadmap.md,
+    `records.ROOT_TYPES`, generated rather than hardcoded (docs/version-decisions.md,
     v0.2.10 — "the sections are generated from ROOT_TYPES, never
     hardcoded"). `names` is `view_names(docs, recs)`, the filename-stem map, not
     the display-name index above — the same word means two different

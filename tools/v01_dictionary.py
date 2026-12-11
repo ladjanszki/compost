@@ -13,7 +13,7 @@ matching, no positional alignment, no folding rule, nothing fuzzy.
     python3 -m tools.v01_dictionary [BASE] [--all] [--out NAME] [--dry-run]
 
 **This is not a subcommand and will not become one.** `docs/decisions.md`,
-"Hand-written graph files are allowed; `check` is the gate": the records
+"Anything may write records; `check` is the gate": the records
 `digest` writes are produced by ordinary Python, and a script producing valid
 JSONL is not different in kind. `Store.load()` does not care who wrote a file;
 `check` is what enforces every invariant. Run `compost check` afterwards — that

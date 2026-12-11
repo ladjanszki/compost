@@ -127,7 +127,7 @@ def main():
         case("a dangling edge is caught", dangling)
 
         def flat_write_refused():
-            # graph/ is flat by rule (docs/roadmap.md, "graph/ becomes flat
+            # graph/ is flat by rule (docs/version-decisions.md, "graph/ becomes flat
             # by rule"): a relpath naming a subdirectory must raise rather
             # than create one.
             try:

@@ -3,7 +3,7 @@
 loop.py — one round of `nvim -> compost -> claude -> compost`.
 
 **Not a subcommand and will not become one** — see `docs/decisions.md`,
-"Anything may write records", and `docs/roadmap.md`, v0.2.6, "the loop, end to
+"Anything may write records", and `docs/version-decisions.md`, v0.2.6, "the loop, end to
 end". This is that shell pipeline turned into one importable function, because
 two of its eight steps are traps rather than plumbing and getting them wrong
 fails in a way that is easy to miss:
@@ -116,7 +116,7 @@ def run_round(st: S.Store, note_text: str, ask=_ask_claude,
               follows: str | None = None) -> tuple[str, str]:
     """One full round: a note in, a response out, both already cited.
 
-    Mirrors `docs/roadmap.md`'s "the loop, end to end" one shell line at a
+    Mirrors `docs/version-decisions.md`'s "the loop, end to end" one shell line at a
     time: write, digest, layer, render, ask, wrap, digest, layer, render.
     Returns `(note_root_guid, response_root_guid)`.
 

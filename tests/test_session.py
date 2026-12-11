@@ -115,7 +115,7 @@ def main():
         # (`author` is set from `has_text`, in `SessionImporter.run`), but
         # that prose is no longer among its `contains` children — it sits
         # under a delegated `document`, reached by `delegates_to`
-        # (`docs/roadmap.md`, "the recursion made explicit"). A turn that
+        # (`docs/version-decisions.md`, "the recursion made explicit"). A turn that
         # delegated something has real prose by construction, whatever its
         # other `contains` children are.
         delegates = {e["source"] for e in recs

@@ -7,7 +7,7 @@ version: 1
 
 **A draft, and the implementer may change it.** This is the starting point for
 v0.3.0's classification pass, written 2026-09-14 from the design in
-`docs/roadmap.md`. It is a *text artifact*: ingest it, revise it, and
+`docs/version-decisions.md`. It is a *text artifact*: ingest it, revise it, and
 `revision_of` versions it like any other document. The run records which
 revision it used, because an LLM judgement cannot be recomputed and the record
 has to carry enough to explain it instead.

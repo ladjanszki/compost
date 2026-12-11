@@ -2,7 +2,7 @@
 """
 test_loop.py — the two traps `tools/loop.py` exists to avoid.
 
-`docs/roadmap.md`, v0.2.6, "the loop, end to end", names them explicitly:
+`docs/version-decisions.md`, v0.2.6, "the loop, end to end", names them explicitly:
 
 1. **The round filename must be unique per round.** `view_names()` breaks a
    stem collision by appending the root's handle to *both* documents, so a
@@ -131,7 +131,7 @@ def main():
         def a_wrong_root_breaks_the_next_digest():
             # SABOTAGE. If `root_of` returned the wrong guid, the response
             # route's `responds_to` would name something nobody minted, and
-            # `store._digest`'s structural guid check (docs/roadmap.md, item
+            # `store._digest`'s structural guid check (docs/version-decisions.md, item
             # 3) refuses it — this is what proves getting the whole guid
             # right, not just *a* guid, is load-bearing for the loop.
             real = L.root_of

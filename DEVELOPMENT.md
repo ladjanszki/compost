@@ -35,7 +35,7 @@ tools/          committed scripts that are not the tool, and never installed
   build_whitepaper.py    regenerates docs/compost.md's grammar appendix
                 from schema_tables.py, between two markers, idempotently
   loop.py       one round of the conversation loop: note in, response out,
-                already cited — docs/roadmap.md, "the conversation loop"
+                already cited — docs/version-decisions.md, "the conversation loop"
   graph_sql.py  the read-only SQL view over graph/*.jsonl, via duckdb —
                 nothing materialised, no file ever written
   queries/      *.sql files graph_sql.py runs; docs/queries.md is the prose
@@ -70,7 +70,7 @@ subcommand count in a sentence and `tests/test_manpage.py` enforces it.
 own `[project.scripts]` entry — `compost-new`, never `compost new` — so a
 distinct command reads as adjacent to the tool rather than part of it, and
 adding one never moves the count. The test for whether something belongs
-here, taken from `docs/roadmap.md`'s introduction of `compost-new`: **nothing
+here, taken from `docs/version-decisions.md`'s introduction of `compost-new`: **nothing
 is lost if it does not exist.** It only orchestrates things `src/` already
 does — a route, a mint, a check — plus something outside the tool entirely,
 like spawning an editor. A module that is the only place some piece of logic

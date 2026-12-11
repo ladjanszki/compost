@@ -10,7 +10,7 @@ two markers; `tests/test_grammar.py` asserts the file already holds exactly
 that output.
 
 Three tables, in the order the roadmap names them
-(`docs/roadmap.md`, "v0.2.12 — the grammar, untangled"):
+(`docs/version-decisions.md`, "v0.2.12 — the grammar, untangled"):
 
 1. **Node types**, with each type's params split required / optional.
 2. **Edge `(layer, type)` pairs.**

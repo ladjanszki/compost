@@ -3,7 +3,7 @@
 test_query.py — the twin-assertion test: `check()`'s guarantees, expressed
 twice, required to agree.
 
-This is the point of v0.2.8 (docs/roadmap.md, "v0.2.8 — a query layer"). Every
+This is the point of v0.2.8 (docs/version-decisions.md, "v0.2.8 — a query layer"). Every
 `tools/queries/check_*.sql` file mirrors one branch of `src/records.py`'s
 `check()`, reading `graph/*.jsonl` through `tools/graph_sql.py` rather than
 `Store.load()`. Each case here sabotages a small hand-built base one way,
@@ -258,7 +258,7 @@ def main():
             # A second, separate base: same starting content, but the second
             # file holds the SAME guid with DIFFERENT content — a genuine
             # conflict, not a harmless duplicate. `docs/decisions.md`,
-            # "Reject count(DISTINCT guid) as the bridge, in writing":
+            # "`load()` deduplicates byte-identical records":
             # count(DISTINCT guid) cannot tell these two bases apart — a
             # byte-identical copy and a same-guid conflict both collapse to
             # the same reading — while `records`'s row-level SELECT DISTINCT
