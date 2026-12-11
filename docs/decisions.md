@@ -1322,3 +1322,158 @@ sets of records. `Store.write` is atomic per file, so nothing is corrupted, but
 nothing is coordinated either.
 
 ---
+
+## `compost draw` defaults to `twopi`, and graphviz stays optional
+
+**Measured 2026-08-26 against a real base, graphviz 14.1.2.** Drained from
+`docs/roadmap.md`, "v0.2.7 — a graph view", 2026-12-11.
+
+**`dot` cannot be the engine, and that is the finding that shaped the
+release.** On graphs shaped like compost's — a `contains` tree plus a `next`
+chain — all six engines on one 500-node graph, 180-second ceiling:
+
+| engine | what it does | time |
+|---|---|---|
+| **`twopi`** | **radial tree, root at centre** | **0.13 s** |
+| `sfdp` | multilevel force-directed | 0.18 s |
+| `neato` | spring model | 0.40 s |
+| `fdp` | force-directed | 6.21 s |
+| `circo` | circular | **killed at 180 s** |
+| `dot` | layered hierarchy | **killed at 180 s** |
+
+| nodes | edges | `twopi` | `sfdp` |
+|---|---|---|---|
+| 5,000 | 9,997 | 0.29 s / 4.7 MB | 0.98 s / 4.6 MB |
+| 20,000 | 39,997 | **0.65 s** / 19 MB | 4.46 s / 18.8 MB |
+
+**`dot` stops being usable between 250 and 500 nodes — below a single
+document.** `docs/decisions.md` alone digests to 434 nodes. The draft this
+overturned said `dot` and `sfdp` were "one flag apart, chosen per scale",
+which underestimated by an order of magnitude.
+
+**`twopi`, not `sfdp`, and the reason is not only speed.** It is 7× `sfdp` at
+20,000 nodes *and* it is the only fast engine whose model matches the data:
+compost's structure is a forest of `contains` trees, and `twopi` lays out a
+rooted tree radially. `sfdp` was the first answer only because it is the usual
+reply to "too big for `dot`" — it produces a force-directed blob of something
+that is not a blob. Both stay selectable: `sfdp` for when cross-document
+`cites` edges dominate and the graph stops being tree-shaped, `dot` for a
+small scoped subgraph where hierarchy is worth the wait. `dot` and `neato`
+must never be offered for a whole base — `dot` was killed at 180 s on a single
+2,773-node document, and `neato` took 30 s on that document and was killed on
+the base.
+
+**Caveat, still open.** The test graphs are pure tree-plus-chain. A base with
+a dense citation layer is no longer a tree and `twopi`'s advantage is untested
+there. Re-measure when a real base has many `cites` edges; today's has five.
+
+**Output size is the ceiling, not layout time.** Roughly 1.4 KB per node: a
+real 12,632-node base is `twopi` 4.52 s and 16.9 MB of SVG, `sfdp` 10.46 s,
+neither reaching a time ceiling. One corpus base renders to **58 MB**, handed
+to a browser over loopback.
+
+> **Warn past ~5,000 nodes; never refuse.** 17 MB is large and genuinely
+> usable, and the DOT is written regardless — so a refusal would only ever
+> withhold the SVG, and there is no size at which that is more useful than a
+> warning.
+
+**Graphviz is the only relaxation of "no system dependency beyond pandoc", and
+it is narrower than it looks.** The command always writes the DOT, from
+records, as text; the SVG only when a layout engine is on PATH. So the rule
+narrows to **no *required* system dependency beyond pandoc** rather than
+breaking — which is exactly what a vendored JS blob could not do, being all or
+nothing. The cost, measured rather than estimated: **231 MB and 51 packages**,
+against pandoc's single binary. That is itself the strongest argument for
+keeping the DOT useful alone.
+
+**The DOT is a text surface, not just an input.** A `compost tree` subcommand
+was proposed and dropped because the DOT already is the text inspection tool —
+agent-readable, pasteable, greppable, and able to represent arbitrary graph
+structure rather than only trees. **So DOT output must stay readable to a
+person**: indentation, `subgraph cluster_` grouping, honest labels. Minified
+for the layout engine, it serves half its purpose.
+
+**Output goes to `.compost/graphviz/`, a peer of `graph/`, `storage/` and
+`views/`** rather than under the last one, because the dependency runs the
+other way: an HTML view will *embed* this SVG, making graphviz output an input
+to `render` and not one of its products. Not folded into `render` either —
+`render` is in the inner loop, and a layout pass does not belong there. The
+subcommand is `draw`, not `graph`: a verb, matching every other subcommand.
+
+**A guid survives into the SVG, but a substring match will say it does not.**
+An explicit `id=` on a DOT node becomes the SVG's `<g id="…">`; on a real
+1,910-node base all **5,051 guids survived, none missing**, edges included.
+But graphviz escapes every hyphen, because it also emits `<!-- name -->`
+comments where `--` is illegal:
+
+```
+emitted : id="d826c4dd&#45;eb36&#45;4da9&#45;acab&#45;000000000007"
+grep    : 0 hits for the plain guid
+parsed  : d826c4dd-eb36-4da9-acab-000000000007   ← exact, 500 of 500
+```
+
+**So assert through an XML parser, never with a substring match.** The earlier
+claim that "a guid with hyphens goes in verbatim" is right going in and wrong
+coming out. `href` is the one attribute not escaped. Two smaller findings:
+`<title>` holds the DOT node *name*, not its id, so name the node the guid too
+if the native hover tooltip should show it; and `tooltip=` changes the emitted
+element structure, wrapping the shape in an `<a>` inside an extra
+`<g id="a_…">` and introducing near-duplicate ids — avoid it.
+
+The SVG is self-contained — no scripts, no external images, no fetched fonts —
+so it is safe under `compost serve`, which is loopback-only and offline.
+Graphviz is pinned in `environment.yml` and its producing version is recorded
+on the view, the same treatment pandoc gets, because a second tool whose
+version silently changes output is a trap this project already knows.
+
+**Draw everything; there is no collapsing policy.** A walk over `g.nodes` and
+every edge, one DOT line each. That made the release *smaller*, not larger —
+the whole design difficulty was the collapsing policy, and "draw everything"
+has none — and it is the honest first move, because the question is *what does
+compost actually store* and a filtered picture cannot answer it. The
+expectation was set at the time and still holds: a session transcript is
+thousands of nodes, so the first picture of a real base is unreadable **as a
+picture** and useful **as evidence**. It is also where `unresolved_citation`
+nodes first become visible, being `UNCONTAINED` and shown by no prose view.
+
+**Not `subgraph cluster_` per root.** An earlier draft said that "for
+legibility". Measured: **`twopi` ignores clusters entirely** — 0 cluster
+elements in its SVG against 4 from `dot` on the same file. Clusters are a
+`dot`/`fdp` feature and `twopi` is the default, so they would be invisible
+work. Group with colour or a `class` attribute instead.
+
+**Two things the DOT must carry, so a two-phase layout stays possible.** The
+planned improvement is to lay out the structural graph with `twopi`, take its
+coordinates, and draw the citation layer over them with `neato -n`, which
+renders from given positions without re-laying-out. Verified: `twopi -Tdot`
+emits `pos` on every node and `neato -n` preserved all of them exactly while
+drawing an added edge.
+
+- **Every DOT edge carries its record `layer` as a `class` attribute.** Phase
+  one needs the structural graph *without* `cites`, and a flat DOT mixing all
+  layers has to be filtered by hand. `class` also reaches the SVG, so an HTML
+  view can style or toggle the citation layer in CSS — which is the reason
+  `graphviz/` output sits outside `views/` in the first place.
+- **The synthetic root is a DOT-local name, never a record.** It exists only
+  in the generated file, like a handle in a prose view, so nothing about it
+  reaches `check`. A fixed sentinel — `__root__` — rather than a minted guid,
+  so phase two can find it again in phase one's output.
+
+**No layout optimisation, in either phase.** An earlier draft proposed
+optimising `twopi`'s angular ordering to minimise total citation-edge length.
+Dropped deliberately: a beauty metric on a picture nobody has looked at yet.
+
+**The two-phase split pays for itself in time, not only legibility.** The same
+12,632-node base, with and without the citation layer:
+
+| | `twopi` | `sfdp` | SVG |
+|---|---|---|---|
+| structural only — 17,350 edges | **0.73 s** | 3.81 s | 11.7 MB |
+| plus `cites`/`names` — 17,715 edges | 4.52 s | 10.46 s | 16.9 MB |
+
+**365 citation edges — 2% of the total — cost `twopi` 84% of its runtime**,
+because they are exactly the edges a radial placement cannot satisfy. Laying
+out the forest alone and overlaying citations with `neato -n` therefore runs
+~6× faster than drawing everything at once. The 7× `twopi`-over-`sfdp` figure
+from synthetic trees is closer to right for phase one (**5.2×**) than the 2.3×
+measured on the combined graph.

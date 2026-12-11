@@ -206,6 +206,46 @@ that needs no forwarding address. It also found that
 tools/test_records.py`, a path that has never existed. That one is fixed,
 and is why the scan was narrowed rather than reverted.
 
+**The ten `TODO-*.md` are ten sections of `TODO.md`.** 1,556 lines in files
+nothing indexed, nine of them referenced from elsewhere — one from eight
+different files. The old names are gone on purpose: `TODO-` in a filename is
+*status*, and status in a name means renaming on every status change, which
+breaks every reference that pointed at it. That is the rule `graph/` filenames
+and minted storage names already follow, applied to documents for the first
+time. Each section is named for its subject and keeps a provenance line with
+its old filename. 67 references rewritten to `TODO.md, "<section>"`;
+`CHANGELOG.md` and `tests/prompt-*.md` keep the old names, because the first
+records what was true at each release and the second records what an agent was
+actually told, and they resolve through ten new rows in `docs/retired.md`.
+
+**The roadmap drain, measured before it was finished.** Each shipped version
+section was sorted into: measurements and rejected alternatives (→
+`decisions.md`), what happened (already in `CHANGELOG.md`), and **executed
+build plan** — the "What has to be built" and "Guarantees" subsections, which
+are a brief for an agent that has since done the work, so the code is now the
+answer. Measured across 15 versions: **1,018 of 3,934 lines are executed build
+plan, 25%.** All 19 such subsections are deleted, 957 lines of them; none was
+cited from `src/`.
+
+**v0.2.7 is drained completely, as the worked example.** Its 247 lines become
+one 154-line `decisions.md` entry, "`compost draw` defaults to `twopi`, and
+graphviz stays optional", and the section is gone from the roadmap. The six
+`src/draw.py` citations now point at the entry. `decisions.md` had **nothing**
+at all about `draw` before this, so `CLAUDE.md`'s claim that every non-obvious
+flag is justified there was simply false for the whole subcommand — the drain
+closed a real gap rather than refiling text. Two findings were promoted out of
+a version section nobody reads: *assert a guid through an XML parser, never a
+substring match*, because graphviz escapes every hyphen; and `dot` stops being
+usable between 250 and 500 nodes, below a single document.
+
+**The first sort of v0.2.7 was wrong and the citations caught it.**
+`src/draw.py` cites "The synthetic root is a DOT-local name", which sat inside
+a subsection marked for deletion. So the rule is mechanical rather than
+editorial: **anything cited from `src/` is kept by definition, and only
+uncited material is eligible for deletion.**
+
+`docs/roadmap.md` 4,080 → 2,876 lines; `docs/decisions.md` 1,324 → 1,479.
+
 Board: 26 suites, `test_store` 12 → 15, `test_digest` 17 → 20, `test_aota`
 18 → 19, `test_views` 25 → 31, `test_manpage` 8 → 10 — two overlapping
 checks became one, and the fence property is the tenth.

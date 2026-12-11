@@ -4,7 +4,7 @@ draw.py — compost draw.
 
 A Graphviz picture of the base, drawn from records and from nothing else —
 every node, every edge, the same waist the three views already sit on. v1 has
-no collapsing policy: `docs/roadmap.md` ("v0.2.7 — a graph view") measured
+no collapsing policy: `docs/decisions.md`, "`compost draw` defaults to `twopi`" measured
 that the design difficulty in a graph view was the collapsing policy, not the
 drawing, so "draw everything" sidesteps it. A session transcript is thousands
 of nodes, so the first picture of a real base is unreadable *as a picture* and
@@ -42,7 +42,7 @@ from . import store as S
 # this shape actually is, and was 7x faster than `sfdp` at 20,000 nodes.
 # `sfdp` stays available for a citation-heavy graph that has stopped being
 # tree-shaped; `dot` for a small scoped subgraph, where hierarchy is worth the
-# wait. See docs/roadmap.md, "And `dot` cannot be the engine".
+# wait. See docs/decisions.md, "`compost draw` defaults to `twopi`".
 ENGINES = ("twopi", "sfdp", "dot")
 DEFAULT_ENGINE = "twopi"
 
@@ -52,8 +52,8 @@ DEFAULT_ENGINE = "twopi"
 # relationship a view's handle has to the graph it decorates. A fixed sentinel
 # rather than a minted guid, so a later two-phase layout (`twopi` for
 # structure, `neato -n` for the citation overlay) can find it again in this
-# file's own `pos` output. See docs/roadmap.md, "The synthetic root is a
-# DOT-local name, never a record."
+# file's own `pos` output. See docs/decisions.md, "`compost draw`
+# defaults to `twopi`" — the synthetic root is DOT-local.
 SYNTH_ROOT = "__root__"
 
 # Measured on a real 12,632-node base: 4.52s and 16.9 MB of SVG for the whole
@@ -61,7 +61,7 @@ SYNTH_ROOT = "__root__"
 # 1.4 KB per node — and 17 MB is large but genuinely usable. So this warns
 # and never refuses: the DOT is always complete regardless, and there is no
 # node count at which withholding the SVG outright is more useful than
-# saying so. See docs/roadmap.md, "The size threshold: warn, never refuse".
+# saying so. See docs/decisions.md, "`compost draw` defaults to `twopi`".
 WARN_NODES = 5000
 
 
@@ -97,7 +97,7 @@ def _dot_str(s: str) -> str:
     else — a guid's hyphens go in verbatim. Graphviz escapes them again on
     the way *out* to SVG (`&#45;`, because `--` is illegal in an XML
     comment), which is a fact about graphviz's writer, not this one. See
-    docs/roadmap.md, "the guid is not in the SVG bytes"."""
+    docs/decisions.md, "`compost draw` defaults to `twopi`"."""
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
@@ -118,8 +118,9 @@ def _node_line(n: dict) -> str:
 def _edge_line(e: dict) -> str:
     # `class=` carries the edge's own record *layer*, not its type — the
     # field a two-phase layout needs to isolate the structural graph from
-    # `citation` without hand-filtering a flat DOT file. See docs/roadmap.md,
-    # "Every DOT edge carries its record `layer` as a `class` attribute."
+    # `citation` without hand-filtering a flat DOT file. See
+    # docs/decisions.md, "`compost draw` defaults to `twopi`" — "Two things
+    # the DOT must carry".
     return (f'  "{e["source"]}" -> "{e["destination"]}" '
             f'[id="{e["guid"]}", class="{_dot_str(e["layer"])}", '
             f'label="{_dot_str(e["type"])}"];')
